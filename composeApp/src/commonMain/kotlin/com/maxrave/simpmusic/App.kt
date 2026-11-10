@@ -646,11 +646,7 @@ fun App(
                         ) {
                             Row(
                                 Modifier
-                                    .fillMaxSize()
-                                    .then(
-                                        // The Desktop capsule player's glass refracts this.
-                                        Modifier.layerBackdrop(backdrop),
-                                    ),
+                                    .fillMaxSize(),
                             ) {
                                 if (isTablet && !isInFullscreen) {
                                     if (isDesktopShell) {
@@ -696,11 +692,7 @@ fun App(
                                     Box(
                                         Modifier
                                             .fillMaxSize()
-                                            .then(
-                                                // Tablets record the capsule's source here; Desktop records it on
-                                                // the Row above, which takes in the sidebar as well.
-                                                Modifier.layerBackdrop(backdrop),
-                                            ).hazeSource(hazeState),
+                                            .hazeSource(hazeState),
                                     ) {
                                         CompositionLocalProvider(
                                             LocalAppDialogOpen provides appDialogOpen,

@@ -36,6 +36,7 @@ fun Modifier.layerBackdrop(backdrop: PlatformBackdrop): Modifier = this.nativeBa
 fun rememberBackdrop(color: Color): PlatformBackdrop =
     rememberLayerBackdrop {
         drawRect(color)
+        drawContent()
     }
 
 fun Modifier.drawBackdropCustomShape(
