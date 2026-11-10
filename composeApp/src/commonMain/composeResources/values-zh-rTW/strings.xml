@@ -683,8 +683,6 @@
     <string name="quit_app">退出app</string>
     <string name="local_tracking_title">本地追蹤收聽歷史記錄</string>
     <string name="local_tracking_description">將您的收聽歷史記錄到本機資料庫</string>
-    <string name="blog_notification_title">部落格文章通知</string>
-    <string name="blog_notification_description">在新文章發佈時接收通知</string>
     <string name="simpmusic_charts">Melora排行榜</string>
     <string name="crossfading">交叉淡入淡出</string>
     <string name="your_320kbps_url">您的 320kbps URL</string>

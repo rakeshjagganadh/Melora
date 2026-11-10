@@ -2758,8 +2758,8 @@ fun SettingScreen(
                     },
                 )
                 SettingItem(
-                    title = stringResource(Res.string.author),
-                    subtitle = stringResource(Res.string.app_name),
+                    title = stringResource(Res.string.product),
+                    subtitle = stringResource(Res.string.original_project),
                     onClick = {},
                 )
                 SettingItem(

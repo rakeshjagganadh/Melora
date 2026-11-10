@@ -571,8 +571,6 @@
     <string name="quit_app">앱 종료</string>
     <string name="local_tracking_title">로컬 재생 기록 추적</string>
     <string name="local_tracking_description">로컬 데이터베이스에 나의 재생 기록 저장</string>
-    <string name="blog_notification_title">블로그 포스트 알림</string>
-    <string name="blog_notification_description">새로운 블로그가 올라오면 알림 받기</string>
     <string name="simpmusic_charts">Melora 차트</string>
     <string name="crossfading">크로스페이드 중</string>
     <string name="your_320kbps_url">320kbps URL</string>

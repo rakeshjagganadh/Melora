@@ -30,7 +30,7 @@ fun EndOfPage(withoutCredit: Boolean = false) {
     ) {
         if (!withoutCredit) {
             Text(
-                "@${now().year} " + stringResource(Res.string.app_name) + " " +
+                "© ${now().year} " + stringResource(Res.string.app_name) + " · " +
                     stringResource(
                         Res.string.version_format,
                         VersionManager.getVersionName(),
