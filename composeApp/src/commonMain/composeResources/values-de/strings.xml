@@ -579,8 +579,8 @@
     <string name="contributor_name">Name des Mitwirkenden</string>
     <string name="contributor_email">E-Mail des Mitwirkenden</string>
     <string name="anonymous">Anonym</string>
-    <string name="Melora_lyrics">Melora-Lyrics</string>
-    <string name="lyrics_provider_Melora">Songtexte von Melora-Lyrics bereitgestellt</string>
+    <string name="simpmusic_lyrics">Melora-Lyrics</string>
+    <string name="lyrics_provider_simpmusic">Songtexte von Melora-Lyrics bereitgestellt</string>
     <string name="backup_in_progress">Backup wird erstellt</string>
     <string name="restore_in_progress">Backup wird wiederhergestellt</string>
     <string name="backup_downloaded">Backup der heruntergeladenen Daten</string>
@@ -708,7 +708,7 @@
     <string name="local_tracking_description">Zeichne den Wiedergabeverlauf in der lokalen Datenbank auf</string>
     <string name="blog_notification_title">Benachrichtigungen zu Blogbeiträgen</string>
     <string name="blog_notification_description">Werde benachrichtigt wenn ein neuer Blog-Beitrag veröffentlicht wird</string>
-    <string name="Melora_charts">Melora Charts</string>
+    <string name="simpmusic_charts">Melora Charts</string>
     <string name="crossfading">Crossfading (überblenden)</string>
     <string name="your_320kbps_url">Deine 320kbps URL</string>
     <string name="your_320kbps_url_description">Lassen Sie das Feld leer, damit automatisch eine funktionierende URL aus dem Verfügbarkeitsprüfer ausgewählt wird.</string>
@@ -982,5 +982,6 @@ In Melora können nur Playlist-Dateien in unserem eigenen Format importiert werd
     <string name="comment_post_error">Konnte Ihren Kommentar nicht veröffentlichen</string>
     <string name="comments_need_channel">Erstelle einen YouTube-Kanal zum kommentieren</string>
 </resources>
+
 
 

@@ -576,8 +576,8 @@
     <string name="contributor_name">貢献者名</string>
     <string name="contributor_email">貢献者のメールアドレス</string>
     <string name="anonymous">匿名</string>
-    <string name="Melora_lyrics">Melora Lyrics</string>
-    <string name="lyrics_provider_Melora">Melora Lyricsが提供する歌詞</string>
+    <string name="simpmusic_lyrics">Melora Lyrics</string>
+    <string name="lyrics_provider_simpmusic">Melora Lyricsが提供する歌詞</string>
     <string name="backup_in_progress">バックアップ中</string>
     <string name="restore_in_progress">復元中</string>
     <string name="backup_downloaded">ダウンロードしたデータをバックアップする</string>
@@ -705,7 +705,7 @@
     <string name="local_tracking_description">再生履歴をローカルデータベースに記録しま す</string>
     <string name="blog_notification_title">ブログ投稿の通知</string>
     <string name="blog_notification_description">新しいブログ投稿が公開されたときに通知されます</string>
-    <string name="Melora_charts">Melora チャート</string>
+    <string name="simpmusic_charts">Melora チャート</string>
     <string name="crossfading">クロスフェード</string>
     <string name="your_320kbps_url">320kbpsのURL</string>
     <string name="your_320kbps_url_description">アップタイムチェッカーから作業中の URL を自動的に選択するには、空白のままにします。</string>
@@ -982,5 +982,6 @@
     <string name="comment_post_error">コメントを投稿できませんでした</string>
     <string name="comments_need_channel">コメントするためにはYoutubeチャンネルを作成する必要があります</string>
 </resources>
+
 
 

@@ -584,8 +584,8 @@ Melora תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מאת
     <string name="contributor_name">שם התורם</string>
     <string name="contributor_email">אימייל התורם</string>
     <string name="anonymous">אנונימי</string>
-    <string name="Melora_lyrics">מילים של Melora</string>
-    <string name="lyrics_provider_Melora">מילים מסופקות על ידי Melora Lyrics</string>
+    <string name="simpmusic_lyrics">מילים של Melora</string>
+    <string name="lyrics_provider_simpmusic">מילים מסופקות על ידי Melora Lyrics</string>
     <string name="backup_in_progress">גיבוי בתהליך</string>
     <string name="restore_in_progress">שחזור בתהליך</string>
     <string name="backup_downloaded">גבה מידע שהורד</string>
@@ -713,7 +713,7 @@ Melora תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מאת
     <string name="local_tracking_description">רשום את היסטוריית ההאזנה שלך למסד הנתונים המקומי</string>
     <string name="blog_notification_title">עדכוני פוסט הבלוג</string>
     <string name="blog_notification_description">קבל התראה כאשר פוסט בלוג חדש מפורסם</string>
-    <string name="Melora_charts">מצעדי Melora</string>
+    <string name="simpmusic_charts">מצעדי Melora</string>
     <string name="crossfading">משלב בין השירים</string>
     <string name="your_320kbps_url">קישור ה-320kbps שלך</string>
     <string name="your_320kbps_url_description">השאר ריק כדי לבחור אוטומטית את הקישור העובד מבודק זמן הפעילות.</string>
@@ -990,5 +990,6 @@ Melora תמיד בחינם וללא פרסומות \n\nנבנה ב-❤️ מאת
     <string name="comment_post_error">לא ניתן היה לפרסם את התגובה שלך</string>
     <string name="comments_need_channel">צור ערוץ YouTube כדי להגיב</string>
 </resources>
+
 
 

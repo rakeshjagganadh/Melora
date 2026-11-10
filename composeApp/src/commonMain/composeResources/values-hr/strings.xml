@@ -544,8 +544,8 @@
     <string name="contributor_name">Contributor name</string>
     <string name="contributor_email">Contributor email</string>
     <string name="anonymous">Anonymous</string>
-    <string name="Melora_lyrics">Melora Tekst pjesme</string>
-    <string name="lyrics_provider_Melora">Tekst pjesme provided by Melora Tekst pjesme</string>
+    <string name="simpmusic_lyrics">Melora Tekst pjesme</string>
+    <string name="lyrics_provider_simpmusic">Tekst pjesme provided by Melora Tekst pjesme</string>
     <string name="backup_in_progress">Natragup in progress</string>
     <string name="restore_in_progress">Restore in progress</string>
     <string name="backup_downloaded">Natragup downloaded data</string>
@@ -673,7 +673,7 @@
     <string name="local_tracking_description">Log your listening history to local database</string>
     <string name="blog_notification_title">Blog post notifications</string>
     <string name="blog_notification_description">Get notified when a new blog post is published</string>
-    <string name="Melora_charts">Melora Ljestvicas</string>
+    <string name="simpmusic_charts">Melora Ljestvicas</string>
     <string name="crossfading">Crossfading</string>
     <string name="your_320kbps_url">Your 320kbps URL</string>
     <string name="your_320kbps_url_description">Leave empty to auto-choose a working URL from the uptime checker.</string>
@@ -834,5 +834,6 @@
     <string name="month_full_nov">Nevember</string>
     <string name="month_full_dec">December</string>
 </resources>
+
 
 

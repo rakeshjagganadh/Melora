@@ -550,8 +550,8 @@
     <string name="contributor_name">Nombre del contribuidor</string>
     <string name="contributor_email">Correo del contribuidor</string>
     <string name="anonymous">Anónimo</string>
-    <string name="Melora_lyrics">Melora Lyrics</string>
-    <string name="lyrics_provider_Melora">Letras proporcionadas por Melora Lyrics</string>
+    <string name="simpmusic_lyrics">Melora Lyrics</string>
+    <string name="lyrics_provider_simpmusic">Letras proporcionadas por Melora Lyrics</string>
     <string name="backup_in_progress">Copia de seguridad en curso</string>
     <string name="restore_in_progress">Restauración en curso</string>
     <string name="backup_downloaded">Respaldar datos descargados</string>
@@ -661,7 +661,7 @@
     <string name="local_tracking_description">Registra tu historial de escucha en la base de datos local</string>
     <string name="blog_notification_title">Notificaciones de publicaciones del blog</string>
     <string name="blog_notification_description">Recibe una notificación cuando se publique una nueva entrada del blog</string>
-    <string name="Melora_charts">Gráficos Melora</string>
+    <string name="simpmusic_charts">Gráficos Melora</string>
     <string name="crossfading">Crossfade</string>
     <string name="your_320kbps_url">Su URL de 320kbps</string>
     <string name="your_320kbps_url_description">Dejar en blanco para elegir automáticamente una URL funcional desde la comprobación de tiempo de activación.</string>
@@ -721,5 +721,6 @@
     <string name="lt_block_desc">No pueden volver a unirse, incluso con el código</string>
     <string name="lt_waiting_approval">Esperando al host</string>
 </resources>
+
 
 

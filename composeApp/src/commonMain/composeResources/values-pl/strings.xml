@@ -499,8 +499,8 @@
     <string name="contributor_name">Nazwa kontrybutora</string>
     <string name="contributor_email">E-mail kontrybutora</string>
     <string name="anonymous">Anonimowy</string>
-    <string name="Melora_lyrics">Teksty Melora</string>
-    <string name="lyrics_provider_Melora">Tekst dostarczony przez Teksty Melora</string>
+    <string name="simpmusic_lyrics">Teksty Melora</string>
+    <string name="lyrics_provider_simpmusic">Tekst dostarczony przez Teksty Melora</string>
     <string name="backup_in_progress">Kopia zapasowa w toku</string>
     <string name="restore_in_progress">Przywracanie w toku</string>
     <string name="backup_downloaded">Utwórz kopię zapasową pobranych danych</string>
@@ -570,5 +570,6 @@
     <string name="quit_app">Zamknij aplikację</string>
     <!-- Listen Together -->
 </resources>
+
 
 

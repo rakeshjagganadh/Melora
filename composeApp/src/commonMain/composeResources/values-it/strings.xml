@@ -557,8 +557,8 @@
     <string name="contributor_name">Nome del collaboratore</string>
     <string name="contributor_email">E-mail del collaboratore</string>
     <string name="anonymous">Anonimo</string>
-    <string name="Melora_lyrics">Testi di Melora</string>
-    <string name="lyrics_provider_Melora">Testi forniti da Melora Lyrics</string>
+    <string name="simpmusic_lyrics">Testi di Melora</string>
+    <string name="lyrics_provider_simpmusic">Testi forniti da Melora Lyrics</string>
     <string name="backup_in_progress">Duplicazione in corso</string>
     <string name="restore_in_progress">Ripristino in corso</string>
     <string name="backup_downloaded">Copia dei dati scaricati</string>
@@ -658,7 +658,7 @@
     <string name="local_tracking_description">Registra la cronologia di ascolto nel database locale</string>
     <string name="blog_notification_title">Notifiche post blog</string>
     <string name="blog_notification_description">Ricevi una notifica quando viene pubblicato un nuovo post sul blog</string>
-    <string name="Melora_charts">Classifica Melora</string>
+    <string name="simpmusic_charts">Classifica Melora</string>
     <string name="crossfading">Dissolvenza incrociata</string>
     <string name="your_320kbps_url">Il tuo URL 320kbps</string>
     <string name="your_320kbps_url_description">Lascia vuoto per scegliere automaticamente un URL di lavoro dal checker uptime.</string>
@@ -822,4 +822,5 @@
     <string name="comment_post_error">Non puoi pubblicare il tuo commento</string>
     <string name="comments_need_channel">Crea un canale YouTube per commentare</string>
 </resources>
+
 

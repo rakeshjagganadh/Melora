@@ -482,8 +482,8 @@
     <string name="contributor_name">Katkıda bulunanın adı</string>
     <string name="contributor_email">Katkıda bulunanın e-postası</string>
     <string name="anonymous">Anonim</string>
-    <string name="Melora_lyrics">Melora Şarkı Sözleri</string>
-    <string name="lyrics_provider_Melora">Şarkı sözleri Melora tarafından sağlanmıştır</string>
+    <string name="simpmusic_lyrics">Melora Şarkı Sözleri</string>
+    <string name="lyrics_provider_simpmusic">Şarkı sözleri Melora tarafından sağlanmıştır</string>
     <string name="backup_in_progress">Yedekleme devam ediyor</string>
     <string name="restore_in_progress">Geri yükleme devam ediyor</string>
     <string name="backup_downloaded">İndirilen verileri yedekleyin</string>
@@ -622,4 +622,5 @@
     <string name="month_full_nov">Kasım</string>
     <string name="month_full_dec">Aralık</string>
 </resources>
+
 

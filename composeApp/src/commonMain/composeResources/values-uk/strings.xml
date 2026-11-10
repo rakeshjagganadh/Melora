@@ -563,8 +563,8 @@
     <string name="contributor_name">Ім'я учасника</string>
     <string name="contributor_email">Електронна пошта учасника</string>
     <string name="anonymous">Анонімно</string>
-    <string name="Melora_lyrics">Тексти пісень Melora</string>
-    <string name="lyrics_provider_Melora">Тексти пісень надано Melora Lyrics</string>
+    <string name="simpmusic_lyrics">Тексти пісень Melora</string>
+    <string name="lyrics_provider_simpmusic">Тексти пісень надано Melora Lyrics</string>
     <string name="backup_in_progress">Виконується резервне копіювання</string>
     <string name="restore_in_progress">Виконується відновлення</string>
     <string name="backup_downloaded">Резервне копіювання завантажених даних</string>
@@ -692,7 +692,7 @@
     <string name="local_tracking_description">Запис історії прослуховування в локальну базу даних</string>
     <string name="blog_notification_title">Сповіщення про публікації в блозі</string>
     <string name="blog_notification_description">Отримуйте сповіщення про публікацію нової публікації в блозі</string>
-    <string name="Melora_charts">Чарти Melora</string>
+    <string name="simpmusic_charts">Чарти Melora</string>
     <string name="crossfading">Кроссфейдинг</string>
     <string name="your_320kbps_url">Ваша URL-адреса 320 Кбіт/с</string>
     <string name="your_320kbps_url_description">Залиште поле порожнім, щоб автоматично вибрати робочу URL-адресу з перевірки часу безперебійної роботи.</string>
@@ -960,5 +960,6 @@
     <string name="log_hide_stack_trace">Приховати трасування стеку</string>
     <string name="log_export_failed">Не вдалося експортувати журнал</string>
 </resources>
+
 
 

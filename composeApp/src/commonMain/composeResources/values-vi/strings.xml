@@ -576,8 +576,8 @@
     <string name="contributor_name">Tên người đóng góp</string>
     <string name="contributor_email">Email người đóng góp</string>
     <string name="anonymous">Ẩn danh</string>
-    <string name="Melora_lyrics">Melora Lyrics</string>
-    <string name="lyrics_provider_Melora">Lời bài hát được cung cấp bởi Melora Lyrics</string>
+    <string name="simpmusic_lyrics">Melora Lyrics</string>
+    <string name="lyrics_provider_simpmusic">Lời bài hát được cung cấp bởi Melora Lyrics</string>
     <string name="backup_in_progress">Đang sao lưu</string>
     <string name="restore_in_progress">Đang tiến hành khôi phục</string>
     <string name="backup_downloaded">Sao lưu dữ liệu đã tải xuống</string>
@@ -705,7 +705,7 @@
     <string name="local_tracking_description">Ghi lại lịch sử nghe nhạc vào cơ sở dữ liệu cục bộ</string>
     <string name="blog_notification_title">Thông báo về các bài blog mới</string>
     <string name="blog_notification_description">Nhận thông báo khi có bài blog mới được phát hành</string>
-    <string name="Melora_charts">Melora Charts</string>
+    <string name="simpmusic_charts">Melora Charts</string>
     <string name="crossfading">Đang chuyển bài mượt mà</string>
     <string name="your_320kbps_url">Đường dẫn link 320kbps của bạn</string>
     <string name="your_320kbps_url_description">Để trống để tự động chọn một URL hoạt động từ hệ thống kiểm tra.</string>
@@ -982,5 +982,6 @@
     <string name="comment_post_error">Không thể đăng bình luận</string>
     <string name="comments_need_channel">Tạo một kênh YouTube để bình luận</string>
 </resources>
+
 
 

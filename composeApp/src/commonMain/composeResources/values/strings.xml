@@ -606,8 +606,8 @@
     <string name="contributor_name">Contributor name</string>
     <string name="contributor_email">Contributor email</string>
     <string name="anonymous">Anonymous</string>
-    <string name="Melora_lyrics">Melora Lyrics</string>
-    <string name="lyrics_provider_Melora">Lyrics provided by Melora Lyrics</string>
+    <string name="simpmusic_lyrics">Melora Lyrics</string>
+    <string name="lyrics_provider_simpmusic">Lyrics provided by Melora Lyrics</string>
     <string name="backup_in_progress">Backup in progress</string>
     <string name="restore_in_progress">Restore in progress</string>
     <string name="backup_downloaded">Backup downloaded data</string>
@@ -738,7 +738,7 @@
     <string name="local_tracking_description">Log your listening history to local database</string>
     <string name="blog_notification_title">Blog post notifications</string>
     <string name="blog_notification_description">Get notified when a new blog post is published</string>
-    <string name="Melora_charts">Melora Charts</string>
+    <string name="simpmusic_charts">Melora Charts</string>
     <string name="crossfading">Crossfading</string>
     <string name="your_320kbps_url">Your 320kbps URL</string>
     <string name="your_320kbps_url_description">Leave empty to auto-choose a working URL from the uptime checker.</string>
@@ -1079,5 +1079,6 @@
     <string name="browser_login_rejected">Sign-in could not be verified. Check your connection, or sign in again in this browser profile and refresh.</string>
     <string name="browser_login_refresh">Refresh browser profiles</string>
 </resources>
+
 
 
