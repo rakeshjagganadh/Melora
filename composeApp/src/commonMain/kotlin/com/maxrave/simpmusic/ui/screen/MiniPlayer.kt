@@ -167,7 +167,6 @@ fun MiniPlayer(
     /** Lets the queue's song sheets open artist and album pages; the Desktop capsule's queue needs it. */
     navController: NavController? = null,
 ) {
-    val isLiquidGlassEnabled by sharedViewModel.getEnableLiquidGlass().collectAsStateWithLifecycle(DataStoreManager.FALSE)
     val controllerState by sharedViewModel.controllerState.collectAsStateWithLifecycle()
     val timelineState by sharedViewModel.timeline.collectAsStateWithLifecycle()
     // The Desktop capsule's quality line between its timestamps — see toAudioQualityLabel.
@@ -177,20 +176,12 @@ fun MiniPlayer(
 
     // Glass needs both the luminance sampling loop that drives it and the theme-following text
     // colour; without the loop the glass sits at luminance 0, a 2dp blur and a 0.12 darken, which
-    // reads as a smear. The setting governs the Android card and the Desktop capsule alike.
-    val useGlassSurface = isLiquidGlassEnabled == DataStoreManager.TRUE
-    val luminance = rememberGlassLuminance(layer, enabled = useGlassSurface && isVisible)
+    // reads as a smear. Glass is always on.
+    val luminance = rememberGlassLuminance(layer, enabled = isVisible)
 
     val isDarkTheme = LocalIsDarkTheme.current
     val textColor by animateColorAsState(
-        // With liquid glass the surface follows the theme (light = frosted white → black text);
-        // without it, the card is a theme surface, so its foreground token.
-        targetValue =
-            if (useGlassSurface) {
-                if (isDarkTheme) Color.White else Color.Black
-            } else {
-                MaterialTheme.colorScheme.onSurface
-            },
+        targetValue = if (isDarkTheme) Color.White else Color.Black,
         label = "MiniPlayerTextColor",
         animationSpec = tween(500),
     )
@@ -271,31 +262,17 @@ fun MiniPlayer(
         // the Card's own background draw, so the larger radius wins and silently becomes the
         // visible one.
         val miniPlayerShape = CircleShape
-        // Without glass the card follows the theme, not the playing artwork.
-        val cardColor =
-            if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                Color.Transparent
-            } else {
-                // Same opaque surface as the bottom bar capsule, so the two floating surfaces read as one set.
-                MaterialTheme.colorScheme.surfaceContainer
-            }
-        // The flat (default) card: round artwork and controls sitting in filled circles. Glass keeps its own look.
-        val isFlat = isLiquidGlassEnabled != DataStoreManager.TRUE
         Card(
             shape = miniPlayerShape,
             colors =
                 CardDefaults.cardColors(
-                    containerColor = cardColor,
-                    disabledContainerColor = cardColor,
+                    containerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
                 ),
             modifier =
                 modifier
                     .then(
-                        if (isLiquidGlassEnabled == DataStoreManager.TRUE) {
-                            Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp))
-                        } else {
-                            Modifier
-                        },
+                        Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp))
                     ).then(
                         Modifier
                             .clip(miniPlayerShape)
@@ -392,21 +369,6 @@ fun MiniPlayer(
                                         .align(Alignment.CenterVertically),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                if (isFlat) {
-                                    // Progress rides a ring around the artwork: wavy while playing, flat when paused.
-                                    val ringStroke = Stroke(width = with(LocalDensity.current) { 3.dp.toPx() }, cap = StrokeCap.Round)
-                                    CircularWavyProgressIndicator(
-                                        progress = { animatedProgress },
-                                        modifier = Modifier.fillMaxSize(),
-                                        color = MaterialTheme.colorScheme.primary,
-                                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        stroke = ringStroke,
-                                        trackStroke = ringStroke,
-                                        // A raw 0/1, never a tweened value: the node animates amplitude
-                                        // itself and drops new targets mid-animation (see WavySeekBar).
-                                        amplitude = { p -> if (p > 0f && isPlaying) 1f else 0f },
-                                    )
-                                }
                                 AsyncImage(
                                     model =
                                         ImageRequest
@@ -418,11 +380,11 @@ fun MiniPlayer(
                                     error = rememberHolderPainter(),
                                     contentDescription = null,
                                     // Crop in the circle: FillWidth would leave bands around a 16:9 video thumbnail.
-                                    contentScale = if (isFlat) ContentScale.Crop else ContentScale.FillWidth,
+                                    contentScale = ContentScale.FillWidth,
                                     modifier =
                                         Modifier
-                                            .size(if (isFlat) 26.dp else 40.dp)
-                                            .clip(if (isFlat) CircleShape else RoundedCornerShape(4.dp)),
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(4.dp)),
                                 )
                             }
                             Spacer(modifier = Modifier.width(10.dp))
@@ -467,7 +429,7 @@ fun MiniPlayer(
                                     ) {
                                         Text(
                                             text = (songEntity?.title ?: "").toString(),
-                                            style = if (isFlat) typo().titleSmall else typo().labelSmall,
+                                            style = typo().labelSmall,
                                             color = textColor,
                                             maxLines = 1,
                                             modifier =
@@ -492,9 +454,9 @@ fun MiniPlayer(
                                             }
                                             Text(
                                                 text = (songEntity?.artistName?.connectArtists() ?: ""),
-                                                style = if (isFlat) typo().bodySmall.copy(fontSize = 10.sp) else typo().bodySmall,
+                                                style = typo().bodySmall,
                                                 maxLines = 1,
-                                                color = if (isFlat) MaterialTheme.colorScheme.onSurfaceVariant else textColor,
+                                                color = textColor,
                                                 modifier =
                                                     Modifier
                                                         .weight(1f)
@@ -511,32 +473,24 @@ fun MiniPlayer(
                             }
                         }
                     }
-                    // Flat: 40dp in the 56dp pill leaves an even 8dp ring.
-                    val controlSize = if (isFlat) 40.dp else 48.dp
-                    val playColor = if (isFlat) MaterialTheme.colorScheme.onPrimary else textColor
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
-                    // background(shape), not clip: the heart's like-burst draws outside its bounds.
+                    val controlSize = 48.dp
+                    val playColor = textColor
+                    Spacer(modifier = Modifier.width(15.dp))
                     Box(
                         modifier =
-                            if (isFlat) {
-                                Modifier
-                                    .size(controlSize)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
-                            } else {
-                                Modifier
-                            },
+                            Modifier
+                                .size(controlSize),
                         contentAlignment = Alignment.Center,
                     ) {
                         HeartCheckBox(checked = liked, size = 30, tint = textColor) {
                             sharedViewModel.onUIEvent(UIEvent.ToggleLike)
                         }
                     }
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(modifier = Modifier.width(15.dp))
                     Box(
                         modifier =
                             Modifier
-                                .size(controlSize)
-                                .then(if (isFlat) Modifier.background(MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                                .size(controlSize),
                         contentAlignment = Alignment.Center,
                     ) {
                         Crossfade(targetState = loading, label = "") {
@@ -556,11 +510,10 @@ fun MiniPlayer(
                         }
                     }
 
-                    Spacer(modifier = Modifier.width(if (isFlat) 8.dp else 15.dp))
+                    Spacer(modifier = Modifier.width(15.dp))
                 }
                 // The flat card shows progress as the ring around its artwork instead.
-                if (!isFlat) {
-                    Box(
+                Box(
                         modifier =
                             Modifier
                                 .wrapContentSize(Alignment.Center)
@@ -588,7 +541,6 @@ fun MiniPlayer(
                     }
                 }
             }
-        }
     } else {
         // Desktop bottom bar surface follows the theme (haze over content), so text and controls
         // use the theme foreground token instead of the artwork-luminance colour.
@@ -652,11 +604,7 @@ fun MiniPlayer(
         Box(
             modifier
                 .then(
-                    if (useGlassSurface) {
-                        Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.2f)
-                    } else {
-                        Modifier.background(MaterialTheme.colorScheme.surfaceContainer, capsuleShape)
-                    },
+                    Modifier.liquidGlass(backdrop, layer, luminance, capsuleShape, blurScale = 1.2f)
                 ).clip(capsuleShape)
                 .clickable {
                     onClick()

@@ -37,7 +37,6 @@ import com.materialkolor.hct.Hct
 import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
-import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 
 @Composable
 fun Chip(
@@ -53,8 +52,7 @@ fun Chip(
     compact: Boolean = false,
     onClick: () -> Unit,
 ) {
-    val glassOn = LocalLiquidGlassEnabled.current
-    val glassBackdrop = backdrop?.takeIf { glassOn && !isSelected }
+    val glassBackdrop = backdrop?.takeIf { !isSelected }
     ChipFrame(isAnimated = isAnimated && isSelected) {
         ChipBody(
             text = text,
@@ -103,8 +101,7 @@ fun ExpandableChip(
     val folded = !expanded && picked != null
     val active = expanded || picked != null
     val colorScheme = MaterialTheme.colorScheme
-    val glassOn = LocalLiquidGlassEnabled.current
-    val glassBackdrop = backdrop?.takeIf { glassOn }
+    val glassBackdrop = backdrop?.takeIf { true }
     // A darker shade of primary: the same hue and chroma, 20 tones lower. Mixing primary with black
     // instead only greys it out, which reads as faded rather than darker.
     val primaryHct = colorScheme.primary.toHct()

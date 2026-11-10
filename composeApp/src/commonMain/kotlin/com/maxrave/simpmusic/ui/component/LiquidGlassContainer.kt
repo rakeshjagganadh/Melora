@@ -46,7 +46,6 @@ import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.highlight.Highlight
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
-import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.sign
@@ -78,17 +77,6 @@ fun Modifier.liquidGlass(
     interactive: Boolean = true,
     highlight: Highlight = Highlight.Default,
 ): Modifier {
-    // With the setting off, every glass surface falls back to the flat translucent pill the detail
-    // screens used before the migration (surfaceContainerHighest @ 80%) — shape and hit target
-    // unchanged, only the draw. Gated HERE, at the shared primitive, because none of the ~15 call
-    // sites across Album/Playlist/Artist/LocalPlaylist/Analytics ever read the setting themselves:
-    // the flag used to reach only the nav bar and the MiniPlayer, which branch before composing
-    // glass at all. Desktop never takes this path — AppTheme provides true there unconditionally.
-    if (!LocalLiquidGlassEnabled.current) {
-        return this
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
-    }
     val isDark = LocalIsDarkTheme.current
     val interaction = rememberGlassInteraction()
     return this.drawInteractiveGlass(
@@ -262,8 +250,8 @@ fun Modifier.drawInteractiveGlass(
     pressedScale: Float = 1.12f,
     highlight: Highlight = Highlight.Default,
     blurScale: Float = 1f,
-    minScrim: Float = 0.12f,
-    maxScrim: Float = 0.5f,
+    minScrim: Float = 0.08f,
+    maxScrim: Float = 0.35f,
 ): Modifier =
     this
         .drawBackdrop(
@@ -280,26 +268,24 @@ fun Modifier.drawInteractiveGlass(
                 val press = interaction?.pressProgress ?: 0f
                 vibrancy()
                 colorControls(
-                    // Neutral brightness/contrast: the old curve brightened + washed the glass out
-                    // to white on bright backgrounds ("đục trắng"). Darkening is done in onDrawSurface.
+                    // Slightly richer saturation than the neutral curve; brightness kept low to avoid
+                    // washing out to white on bright backgrounds ("đục trắng").
                     brightness = 0.05f,
                     contrast = 1f,
-                    saturation = 1.5f,
+                    saturation = 1.7f,
                 )
                 blur(
                     (
                         if (l > 0f) {
-                            lerp(8f.dp.toPx(), 16f.dp.toPx(), l)
+                            lerp(10f.dp.toPx(), 20f.dp.toPx(), l)
                         } else {
-                            lerp(8f.dp.toPx(), 2f.dp.toPx(), -l)
+                            lerp(10f.dp.toPx(), 3f.dp.toPx(), -l)
                         }
                     ) * blurScale + 2f.dp.toPx() * press,
                 )
-                // refractionHeight stays below the stadium inradius (minDimension / 2) so the
-                // top and bottom refraction never meet at the medial axis — that meeting point on
-                // a wide pill is what produced the dark horizontal seam. depthEffect is off to
-                // match the crisp Kyant demo look and avoid the radial discontinuity at the centre.
-                lens(size.minDimension / 4f + 2f.dp.toPx() * press, size.minDimension / 2f, false)
+                // Stronger refraction than minDimension/4f to give the glass more perceptible depth
+                // while staying below the stadium inradius to avoid the dark medial-axis seam.
+                lens(size.minDimension / 3.5f + 2f.dp.toPx() * press, size.minDimension / 2f, false)
             },
             onDrawBackdrop = { drawBackdrop ->
                 drawBackdrop()

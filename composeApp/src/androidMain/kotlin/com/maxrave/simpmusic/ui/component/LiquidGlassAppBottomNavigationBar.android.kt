@@ -77,13 +77,12 @@ actual fun LiquidGlassAppBottomNavigationBar(
     showAnalyticsTab: Boolean,
     showMixForYouTab: Boolean,
     onOpenNowPlaying: () -> Unit,
-    liquidGlass: Boolean,
     reloadDestinationIfNeeded: (KClass<*>) -> Unit,
 ) {
     val layer = rememberGraphicsLayer()
     val searchFabInteraction = rememberGlassInteraction()
     // Only the glass reads what is behind it.
-    val luminance = rememberGlassLuminance(layer, enabled = liquidGlass)
+    val luminance = rememberGlassLuminance(layer, enabled = true)
 
     val nowPlayingData by viewModel.nowPlayingState.collectAsStateWithLifecycle()
     // MiniPlayer visibility: derived, never stored.
@@ -164,10 +163,10 @@ actual fun LiquidGlassAppBottomNavigationBar(
     }
 
     // Flat: the bar's own 16dp side edges, so the two line up, and its 8dp gaps.
-    val miniPlayerPadding = if (liquidGlass) 12.dp else 16.dp
-    val miniPlayerGap = if (liquidGlass) 12.dp else 8.dp
+    val miniPlayerPadding = 12.dp
+    val miniPlayerGap = 12.dp
     val constraintSet =
-        remember(isShowMiniPlayer, isExpanded, liquidGlass) {
+        remember(isShowMiniPlayer, isExpanded) {
             decoupledConstraints(isShowMiniPlayer, isExpanded, miniPlayerPadding, miniPlayerGap)
         }
 
@@ -208,14 +207,7 @@ actual fun LiquidGlassAppBottomNavigationBar(
             modifier = Modifier.fillMaxSize().clickable(enabled = !isExpanded) { isExpanded = true },
             contentAlignment = Alignment.Center,
         ) {
-            if (liquidGlass) {
-                selectedScreen.icon()
-            } else {
-                // The flat bar marks its selected tab in primary, and this circle is that tab.
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
-                    selectedScreen.icon()
-                }
-            }
+            selectedScreen.icon()
         }
     }
 
@@ -229,18 +221,14 @@ actual fun LiquidGlassAppBottomNavigationBar(
                     bottom = 8.dp,
                 )
                 // The flat bar never rode above the keyboard, so it still does not.
-                .then(if (liquidGlass) Modifier.imePadding() else Modifier),
+                .then(Modifier.imePadding()),
     ) {
         // The capsule's budget: the row minus its edge padding, the gap and the search FAB. The
         // capsule caps its tabs at TabWidth, so with two or three tabs it ends up narrower and the
         // toolbar centres capsule + gap + FAB as one cluster (see decoupledConstraints).
         val capsuleBudget = maxWidth - BarEdgePadding * 2 - SearchGap - SearchSize
         val capsuleWidth =
-            if (liquidGlass) {
-                liquidGlassTabBarWidth(barTabs.size, capsuleBudget)
-            } else {
-                flatTabBarWidth(barTabs.size, capsuleBudget)
-            }
+            liquidGlassTabBarWidth(barTabs.size, capsuleBudget)
         ConstraintLayout(
             constraintSet = constraintSet,
             modifier = Modifier.fillMaxWidth(),
@@ -258,47 +246,33 @@ actual fun LiquidGlassAppBottomNavigationBar(
                 modifier = Modifier.layoutId("toolbar"),
                 content = {
                     // Exactly two children, in this order, for the measure policy below.
-                    if (liquidGlass) {
-                        LiquidGlassTabBar(
-                            tabs = barTabs,
-                            selectedTab = barTabs.indexOfFirst { it.ordinal == selectedIndex },
-                            backdrop = backdrop,
-                            layer = layer,
-                            luminance = luminance,
-                            availableWidth = capsuleBudget,
-                            onTabSelected = { position -> selectTab(barTabs[position].ordinal) },
-                            collapsedContent = collapsedCircle,
-                        )
-                        // Search lives in its own circular glass FAB (Apple Music style).
-                        Box(
-                            modifier =
-                                Modifier
-                                    .size(SearchSize)
-                                    .drawInteractiveGlass(
-                                        LocalIsDarkTheme.current,
-                                        backdrop,
-                                        // Only the capsule records the shared sample; Search must not overwrite it.
-                                        null,
-                                        { luminance.value },
-                                        CircleShape,
-                                        searchFabInteraction,
-                                    ).clickable { selectTab(BottomNavScreen.Search.ordinal) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            BottomNavScreen.Search.icon()
-                        }
-                    } else {
-                        FlatTabBar(
-                            tabs = barTabs,
-                            selectedIndex = selectedIndex,
-                            availableWidth = capsuleBudget,
-                            onTabSelected = { screen -> selectTab(screen.ordinal) },
-                            collapsedContent = collapsedCircle,
-                        )
-                        FlatSearchButton(
-                            selected = selectedIndex == BottomNavScreen.Search.ordinal,
-                            onClick = { selectTab(BottomNavScreen.Search.ordinal) },
-                        )
+                    LiquidGlassTabBar(
+                        tabs = barTabs,
+                        selectedTab = barTabs.indexOfFirst { it.ordinal == selectedIndex },
+                        backdrop = backdrop,
+                        layer = layer,
+                        luminance = luminance,
+                        availableWidth = capsuleBudget,
+                        onTabSelected = { position -> selectTab(barTabs[position].ordinal) },
+                        collapsedContent = collapsedCircle,
+                    )
+                    // Search lives in its own circular glass FAB (Apple Music style).
+                    Box(
+                        modifier =
+                            Modifier
+                                .size(SearchSize)
+                                .drawInteractiveGlass(
+                                    LocalIsDarkTheme.current,
+                                    backdrop,
+                                    // Only the capsule records the shared sample; Search must not overwrite it.
+                                    null,
+                                    { luminance.value },
+                                    CircleShape,
+                                    searchFabInteraction,
+                                ).clickable { selectTab(BottomNavScreen.Search.ordinal) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BottomNavScreen.Search.icon()
                     }
                 },
             ) { measurables, constraints ->

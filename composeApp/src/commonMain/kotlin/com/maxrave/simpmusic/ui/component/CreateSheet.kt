@@ -55,7 +55,6 @@ import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.Settings
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.ListenTogetherDestination
-import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import kotlinx.coroutines.launch
@@ -95,23 +94,8 @@ fun CreateActions(
 
     val createButton: @Composable () -> Unit = {
         Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-            if (LocalLiquidGlassEnabled.current) {
-                IconButton(onClick = { showCreate = true }) {
-                    Icon(SimpIcons.Add, contentDescription = stringResource(Res.string.create), tint = tint)
-                }
-            } else {
-                Box(
-                    modifier =
-                        Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                            .clickable { showCreate = true },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(SimpIcons.Add, contentDescription = stringResource(Res.string.create), tint = tint)
-                }
+            IconButton(onClick = { showCreate = true }) {
+                Icon(SimpIcons.Add, contentDescription = stringResource(Res.string.create), tint = tint)
             }
             // Listen Together moved into the sheet, so its live-room dot moved onto this button.
             if (room.inRoom) LiveRoomDot()
@@ -125,28 +109,21 @@ fun CreateActions(
         }
     }
 
-    if (LocalLiquidGlassEnabled.current) {
-        Row(
-            modifier =
-                Modifier
-                    // 44dp, the Home avatar's size: Apple sizes a bar's avatar and glass buttons alike.
-                    .height(44.dp)
-                    .liquidGlass(
-                        backdrop,
-                        RoundedCornerShape(24.dp),
-                        // Alone, the "+" is a small circle, which the directional default rim misses.
-                        highlight = if (onSettings == null) Highlight(width = 1.dp) else Highlight.Default,
-                    ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            createButton()
-            settingsButton()
-        }
-    } else {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            createButton()
-            settingsButton()
-        }
+    Row(
+        modifier =
+            Modifier
+                // 44dp, the Home avatar's size: Apple sizes a bar's avatar and glass buttons alike.
+                .height(44.dp)
+                .liquidGlass(
+                    backdrop,
+                    RoundedCornerShape(24.dp),
+                    // Alone, the "+" is a small circle, which the directional default rim misses.
+                    highlight = if (onSettings == null) Highlight(width = 1.dp) else Highlight.Default,
+                ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        createButton()
+        settingsButton()
     }
 
     if (showCreate) {

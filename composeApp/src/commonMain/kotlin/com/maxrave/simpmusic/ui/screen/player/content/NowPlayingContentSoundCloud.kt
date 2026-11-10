@@ -133,7 +133,6 @@ import com.maxrave.simpmusic.ui.screen.player.content.applemusic.AudioOutputShee
 import com.maxrave.simpmusic.ui.screen.player.content.applemusic.rememberAppleMusicTypography
 import com.maxrave.simpmusic.ui.screen.player.content.soundcloud.SoundCloudWaveform
 import com.maxrave.simpmusic.ui.screen.player.content.soundcloud.rememberSteadyPlayhead
-import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.SoundCloudPlayerViewModel
@@ -264,7 +263,6 @@ private fun NowPlayingSoundCloudLayout(
     onOpenLyrics: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val glassOn = LocalLiquidGlassEnabled.current
     val backdrop = rememberBackdrop(colors.surface)
     val viewModel: SoundCloudPlayerViewModel = koinViewModel()
     val waveform by viewModel.waveform.collectAsStateWithLifecycle()
@@ -334,11 +332,11 @@ private fun NowPlayingSoundCloudLayout(
     val surface = colors.surface
     val scrim = colors.scrim
     val artworkModifier =
-        remember(glassOn, backdrop, pausedBlur, surface, scrim, lowerBlockHeight) {
+        remember(backdrop, pausedBlur, surface, scrim, lowerBlockHeight) {
             Modifier
                 // The glass source while glass is on: the artwork as it is shown, dim and scrim
                 // included. The glass buttons are its siblings, never inside it.
-                .then(if (glassOn) Modifier.layerBackdrop(backdrop) else Modifier)
+                .then(Modifier.layerBackdrop(backdrop))
                 .then(pausedBlur)
                 // Drawn after the artwork's own content, so it covers a video surface too, which
                 // takes no Compose effect: the paused dim, then from the card's bottom up to the line
@@ -899,23 +897,6 @@ private fun RoundButton(
     tint: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
-    if (!LocalLiquidGlassEnabled.current) {
-        FilledIconButton(
-            onClick = onClick,
-            enabled = enabled,
-            modifier = Modifier.size(size),
-            colors =
-                IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = tint,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.6f),
-                    disabledContentColor = tint.copy(alpha = 0.38f),
-                ),
-        ) {
-            Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(iconSize))
-        }
-        return
-    }
     // A 1dp highlight, as on the other small round glass buttons: a circle this size catches only a
     // short arc of the default directional rim and reads as rimless.
     LiquidGlassContainer(backdrop = backdrop, modifier = Modifier.size(size), highlight = Highlight(width = 1.dp)) {
@@ -941,11 +922,7 @@ private fun CornerIconButton(
     tint: Color,
     onClick: () -> Unit,
 ) {
-    if (LocalLiquidGlassEnabled.current) {
-        RoundButton(backdrop = backdrop, icon = icon, size = 40.dp, iconSize = 24.dp, tint = tint, onClick = onClick)
-    } else {
-        RippleIconButton(imageVector = icon, tint = tint, onClick = onClick)
-    }
+    RoundButton(backdrop = backdrop, icon = icon, size = 40.dp, iconSize = 24.dp, tint = tint, onClick = onClick)
 }
 
 /**
@@ -968,11 +945,7 @@ private fun CommentBox(
                 .then(
                     // Glass while the app's glass is on; static, since a press would bulge a pill this
                     // wide (the tap still ripples).
-                    if (LocalLiquidGlassEnabled.current) {
-                        Modifier.liquidGlass(backdrop = backdrop, shape = CircleShape, interactive = false)
-                    } else {
-                        Modifier.clip(CircleShape).background(colors.surfaceContainerLowest.copy(alpha = 0.6f))
-                    },
+                    Modifier.liquidGlass(backdrop = backdrop, shape = CircleShape, interactive = false),
                 ).clip(CircleShape)
                 .clickable(onClick = onOpen)
                 .padding(start = 16.dp, end = 6.dp),
