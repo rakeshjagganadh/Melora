@@ -2759,7 +2759,7 @@ fun SettingScreen(
                 )
                 SettingItem(
                     title = stringResource(Res.string.app_name),
-                    subtitle = "SimpMusic",
+                    subtitle = stringResource(Res.string.original_project),
                     onClick = {},
                 )
                 SettingItem(

@@ -1438,7 +1438,7 @@ fun ChartTitle() {
             style = typo().bodyMedium,
         )
         Text(
-            text = stringResource(Res.string.chart),
+            text = stringResource(Res.string.simpmusic_charts),
             style = typo().headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
