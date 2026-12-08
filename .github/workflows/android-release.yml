@@ -64,11 +64,6 @@ jobs:
           echo "" >> ./gradle.properties
           echo "isFullBuild=true" >> ./gradle.properties
 
-      - name: Build full release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
       - name: Verify MELORA signing secrets (no upstream fallback)
         env:
           MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
@@ -80,6 +75,11 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
           done
 
+      - name: Build full release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
         run: ./build_and_sign_apk.sh --release --full
 
       - name: Generate SHA-256 checksums
@@ -98,7 +98,7 @@ jobs:
             androidApp/build/outputs/apk/release/*.apk
             androidApp/build/outputs/apk/release/SHA256SUMS.txt
 
-  # SimpMusic for vivo: androidApp under a package vivo's Origin Island follows (vivoAndroidApp),
+  # MELORA for vivo: androidApp under a package vivo's Origin Island follows (vivoAndroidApp),
   # Full build, arm64-v8a only, signed with the same key so the official-build check accepts it.
   build-vivo-release:
     name: Build vivo release version
@@ -147,11 +147,6 @@ jobs:
           echo "" >> ./gradle.properties
           echo "isFullBuild=true" >> ./gradle.properties
 
-      - name: Build vivo release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
       - name: Verify MELORA signing secrets (no upstream fallback)
         env:
           MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
@@ -163,6 +158,11 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
           done
 
+      - name: Build vivo release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
         run: ./build_and_sign_apk.sh --release --full --vivo
 
       - name: Generate SHA-256 checksums
@@ -210,11 +210,6 @@ jobs:
           echo "" >> ./gradle.properties
           echo "isFullBuild=false" >> ./gradle.properties
 
-      - name: Build foss release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
       - name: Verify MELORA signing secrets (no upstream fallback)
         env:
           MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
@@ -226,6 +221,11 @@ jobs:
             if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
           done
 
+      - name: Build foss release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
         run: ./build_and_sign_apk.sh --release --foss
 
       - name: Generate SHA-256 checksums
@@ -358,7 +358,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-appimage
-          path: output/SimpMusic-*.AppImage
+          path: output/melora-*.AppImage
 
       - name: Upload macOS zips to run artifacts
         uses: actions/upload-artifact@v4
@@ -381,11 +381,11 @@ jobs:
       - name: Bundle Windows offline installer
         run: |
           set -euo pipefail
-          if [ ! -f output/simpmusic.crt ]; then
-            echo "::error::output/simpmusic.crt missing — Conveyor signing must have failed"
+          if [ ! -f output/melora.crt ]; then
+            echo "::error::output/melora.crt missing — Conveyor signing must have failed"
             exit 1
           fi
-          msix=$(ls output/simpmusic-*.x64.msix 2>/dev/null | head -1)
+          msix=$(ls output/melora-*.x64.msix 2>/dev/null | head -1)
           if [ -z "$msix" ]; then
             echo "::error::No simpmusic-*.x64.msix found in output/"
             exit 1
@@ -393,10 +393,10 @@ jobs:
           mkdir -p installers/
           stage="$(mktemp -d)"
           cp scripts/windows/install.bat "$stage/"
-          cp output/simpmusic.crt        "$stage/"
+          cp output/melora.crt        "$stage/"
           cp "$msix"                      "$stage/"
           ( cd "$stage" && zip -q -j \
-            "${GITHUB_WORKSPACE}/installers/SimpMusic-Windows-installer.zip" \
+            "${GITHUB_WORKSPACE}/installers/MELORA-Windows-installer.zip" \
             install.bat simpmusic.crt "$(basename "$msix")" )
           rm -rf "$stage"
           ls -lh installers/
@@ -405,7 +405,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: desktop-windows
-          path: installers/SimpMusic-Windows-installer.zip
+          path: installers/MELORA-Windows-installer.zip
 
   wrap-mac-dmg:
     name: Wrap macOS .zip → .dmg (installer UX)
@@ -450,14 +450,14 @@ jobs:
           set -euo pipefail
           mkdir -p dist
           shopt -s nullglob
-          for zip in mac-zips/simpmusic-*-mac-*.zip; do
+          for zip in mac-zips/melora-*-mac-*.zip; do
             arch="$(basename "$zip" | sed -nE 's/.*-mac-([a-z0-9]+)\.zip/\1/p')"
             [[ -z "$arch" ]] && { echo "Cannot infer arch from $zip" >&2; exit 1; }
             workdir="$(mktemp -d)"
             unzip -q "$zip" -d "$workdir"
             app="$(find "$workdir" -maxdepth 2 -type d -name '*.app' | head -1)"
             [[ -d "$app" ]] || { echo "No .app inside $zip" >&2; exit 1; }
-            out="dist/SimpMusic-${VERSION}-mac-${arch}.dmg"
+            out="dist/MELORA-${VERSION}-mac-${arch}.dmg"
             scripts/wrap-mac-dmg.sh \
               "$app" \
               build/dmg/dmg-bg-1400x800.png \
