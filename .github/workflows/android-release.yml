@@ -349,7 +349,7 @@ jobs:
           signing_key: ${{ secrets.MELORA_CONVEYOR_SIGNING_KEY }}
 
       - name: Stage AppImage into output/ for upload
-        run: cp desktopApp/build/appimage/conveyor/SimpMusic-*.AppImage output/
+        run: cp desktopApp/build/appimage/conveyor/melora-*.AppImage output/
 
       - name: Show built artifacts
         run: ls -lh output/
@@ -367,7 +367,7 @@ jobs:
           path: output/*-mac-*.zip
           if-no-files-found: error
 
-      # Bundle Windows installer = install.bat + simpmusic.crt + msix.
+      # Bundle Windows installer = install.bat + melora.crt + msix.
       # Conveyor's default .exe wrapper + .appinstaller fetch URLs from
       # `site.base-url` (GitHub Releases /latest/download/) which 404 for
       # unreleased builds, so we ship our own scripts/windows/install.bat
@@ -387,7 +387,7 @@ jobs:
           fi
           msix=$(ls output/melora-*.x64.msix 2>/dev/null | head -1)
           if [ -z "$msix" ]; then
-            echo "::error::No simpmusic-*.x64.msix found in output/"
+            echo "::error::No melora-*.x64.msix found in output/"
             exit 1
           fi
           mkdir -p installers/
@@ -397,7 +397,7 @@ jobs:
           cp "$msix"                      "$stage/"
           ( cd "$stage" && zip -q -j \
             "${GITHUB_WORKSPACE}/installers/MELORA-Windows-installer.zip" \
-            install.bat simpmusic.crt "$(basename "$msix")" )
+            install.bat melora.crt "$(basename "$msix")" )
           rm -rf "$stage"
           ls -lh installers/
 
