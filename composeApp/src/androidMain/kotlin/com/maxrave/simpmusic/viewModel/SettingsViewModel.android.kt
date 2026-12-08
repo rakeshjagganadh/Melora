@@ -19,10 +19,10 @@ import com.maxrave.common.SETTINGS_FILENAME
 import com.maxrave.domain.repository.CacheRepository
 import com.maxrave.domain.repository.CommonRepository
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.backup.RestoreGuard
 import com.maxrave.media3.di.stopService
 import com.maxrave.simpmusic.extension.bytesToMB
 import com.maxrave.simpmusic.extension.getSizeOfFile
-import com.maxrave.simpmusic.extension.zipInputStream
 import com.maxrave.simpmusic.extension.zipOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -105,76 +105,10 @@ actual suspend fun restoreNative(
     getData: () -> Unit,
 ) {
     val application: Context = getKoin().get()
-    application.applicationContext.contentResolver.openInputStream(uri.toAndroidUri())?.use {
-        it.zipInputStream().use { inputStream ->
-            var entry =
-                try {
-                    inputStream.nextEntry
-                } catch (e: Exception) {
-                    null
-                }
-
-            var downloadFolderCleared = false
-
-            while (entry != null) {
-                Logger.d("BackupRestore", "Processing entry: ${entry.name}")
-                when {
-                    entry.name == "$SETTINGS_FILENAME.preferences_pb" -> {
-                        (application.filesDir / "datastore" / "$SETTINGS_FILENAME.preferences_pb")
-                            .outputStream()
-                            .use { outputStream ->
-                                inputStream.copyTo(outputStream)
-                            }
-                    }
-
-                    entry.name == DB_NAME -> {
-                        runBlocking(Dispatchers.IO) {
-                            commonRepository.databaseDaoCheckpoint()
-                            commonRepository.closeDatabase()
-                        }
-                        FileOutputStream(commonRepository.getDatabasePath()).use { outputStream ->
-                            inputStream.copyTo(outputStream)
-                        }
-                    }
-
-                    entry.name == EXOPLAYER_DB_NAME -> {
-                        FileOutputStream(application.getDatabasePath(EXOPLAYER_DB_NAME)).use { outputStream ->
-                            inputStream.copyTo(outputStream)
-                        }
-                    }
-
-                    entry.name.startsWith("$DOWNLOAD_EXOPLAYER_FOLDER/") -> {
-                        Logger.d("BackupRestore", "Found download entry: ${entry.name}")
-                        // Clear download folder on first encounter
-                        if (!downloadFolderCleared) {
-                            val downloadFolder = application.filesDir / DOWNLOAD_EXOPLAYER_FOLDER
-                            Logger.d("BackupRestore", "=== RESTORE: Download folder contents BEFORE clearing ===")
-                            debugFolderContents(downloadFolder)
-                            Logger.d("BackupRestore", "Clearing download folder: ${downloadFolder.absolutePath}")
-                            clearFolder(downloadFolder)
-                            Logger.d("BackupRestore", "=== RESTORE: Download folder contents AFTER clearing ===")
-                            debugFolderContents(downloadFolder)
-                            downloadFolderCleared = true
-                        }
-                        restoreFolder(entry.name, inputStream, "download")
-                    }
-
-                    else -> {
-                        Logger.d("BackupRestore", "Unhandled entry: ${entry.name}")
-                    }
-                }
-                entry = inputStream.nextEntry
-            }
-        }
-    }
-    // Final debug check
-    val downloadFolder = application.filesDir / DOWNLOAD_EXOPLAYER_FOLDER
-    Logger.d("BackupRestore", "=== RESTORE: Download folder contents AFTER RESTORE ===")
-    debugFolderContents(downloadFolder)
+    RestoreGuard.restore(application, commonRepository, uri.toAndroidUri())
 
     withContext(Dispatchers.Main) {
         showToast(getString(Res.string.restore_success), ToastGravity.Bottom)
-//                        mediaPlayerHandler.stopMediaService(application)
         stopService(application)
         getData()
         val ctx = application.applicationContext
@@ -226,59 +160,6 @@ private fun debugFolderContents(
         } else if (file.isDirectory) {
             debugFolderContents(file, level + 1)
         }
-    }
-}
-
-private fun clearFolder(folder: File) {
-    if (folder.exists() && folder.isDirectory) {
-        Logger.d("BackupRestore", "Clearing folder: ${folder.absolutePath}")
-        folder.listFiles()?.forEach { file ->
-            if (file.isFile) {
-                Logger.d("BackupRestore", "Deleting file: ${file.name}")
-                file.delete()
-            } else if (file.isDirectory) {
-                clearFolder(file) // Recursive
-                Logger.d("BackupRestore", "Deleting directory: ${file.name}")
-                file.delete() // Delete empty directory
-            }
-        }
-    }
-}
-
-private fun restoreFolder(
-    entryName: String,
-    zipInputStream: ZipInputStream,
-    baseFolderName: String,
-) {
-    val application: Context = getKoin().get()
-    Logger.d("BackupRestore", "Restoring entry: $entryName")
-
-    // Extract relative path from entry name
-    val relativePath = entryName.removePrefix("$baseFolderName/")
-    val targetFile = application.filesDir / baseFolderName / relativePath
-
-    Logger.d("BackupRestore", "Target file path: ${targetFile.absolutePath}")
-    Logger.d("BackupRestore", "Relative path: $relativePath")
-
-    // Create parent directories if they don't exist
-    val parentCreated = targetFile.parentFile?.mkdirs()
-    Logger.d("BackupRestore", "Parent dir created: $parentCreated, parent exists: ${targetFile.parentFile?.exists()}")
-
-    try {
-        // Restore the file content
-        targetFile.outputStream().use { outputStream ->
-            val bytesWritten = zipInputStream.copyTo(outputStream)
-            Logger.d("BackupRestore", "Restored file: ${targetFile.name}, bytes: $bytesWritten")
-
-            // Verify file was created
-            if (targetFile.exists()) {
-                Logger.d("BackupRestore", "File exists after restore: ${targetFile.name}, size: ${targetFile.length()}")
-            } else {
-                Logger.e("BackupRestore", "File NOT created: ${targetFile.name}")
-            }
-        }
-    } catch (e: Exception) {
-        Logger.e("BackupRestore", "Error restoring file: ${targetFile.name}")
     }
 }
 
