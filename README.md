@@ -10,9 +10,8 @@ Android and Desktop · Streaming, offline playback, synced lyrics and a highly c
 
 ## About
 
-MELORA is an independent continuation of [SimpMusic](https://github.com/maxrave-dev/SimpMusic).
-It keeps the project's engineering base while presenting its own identity, design language and
-release infrastructure. See [CREDITS.md](CREDITS.md) for attribution and licensing.
+MELORA is an independent music player with its own identity, design language and release
+infrastructure. It focuses on a personal, highly customisable listening experience across platforms.
 
 - **Android** (`org.melora.music`) — Kotlin/Compose, Media3 playback, background playback, Android Auto.
 - **Desktop** — Compose Multiplatform with an mpv-based player (Windows, macOS, Linux).
@@ -49,9 +48,9 @@ produced by the repository's GitHub Actions workflows; once published, releases 
 
 - Android 8.0+ (`minSdk 26`). Debug builds install as `org.melora.music.dev`; release builds as
   `org.melora.music`. The two are separate apps.
-- Moving from SimpMusic or the old development package: use Settings → Backup in the old app, then
+- Moving from a previous development build: use Settings → Backup in the old app, then
   Settings → Restore in MELORA. Android does not move app-private data between package IDs; see
-  [Moving from SimpMusic](#moving-from-simpmusic).
+  [Moving an existing library](#moving-an-existing-library).
 
 Verify a release APK's signing certificate against the published fingerprint in
 [`distribution/signing.json`](distribution/signing.json).
@@ -74,17 +73,17 @@ manifest consumed by the release app. Release signing is supplied through enviro
 (`MELORA_KEYSTORE_PATH`, `MELORA_KEYSTORE_PASSWORD`, `MELORA_KEY_ALIAS`, `MELORA_KEY_PASSWORD`);
 no keystore or credential is stored in this repository.
 
-### Moving from SimpMusic
+### Moving an existing library
 
-MELORA installs as `org.melora.music`, separate from SimpMusic and from the old
-`com.maxrave.simpmusic.dev` development build. Android does not move app-private data between
-package IDs, so playback history, settings and downloads start empty. To carry them over:
+MELORA installs as `org.melora.music`, separate from earlier development builds. Android does not
+move app-private data between package IDs, so playback history, settings and downloads start empty.
+To carry them over:
 
-1. In the old app: Settings → Backup (writes `Download/SimpMusic/simpmusic_backup_*.zip`).
-2. Install MELORA, then Settings → Restore and pick that ZIP.
+1. In the previous app: Settings → Backup, and save the generated `.backup` file somewhere accessible.
+2. Install MELORA, then Settings → Restore and pick that file.
 
-The restore reads DataStore, the Room database and (if backed up) downloads by entry name, so it
-works across the package change. Verify playback history and Recently Played afterwards.
+The restore reads DataStore, the Room database and (if backed up) downloads by entry name. Verify
+playback history and Recently Played afterwards.
 
 ## Architecture
 
@@ -120,9 +119,8 @@ Do not include secrets, keystores or local machine files in commits.
 ## License
 
 MELORA is licensed under the [GNU General Public License v3.0](LICENSE). Third-party components keep
-their own licences. Upstream SimpMusic copyrights and notices are preserved.
+their own licences. Original copyright notices and legal attributions are preserved.
 
 ## Credits
 
-Originally derived from [SimpMusic](https://github.com/maxrave-dev/SimpMusic). See
-[CREDITS.md](CREDITS.md) for the full attribution statement.
+See [CREDITS.md](CREDITS.md) for attribution and licensing details.
