@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "packageId": "org.melora.music",
+  "minAppVersion": "2.5.0",
+  "fingerprints": [
+    "9ebc39b0ef24d485128a4e585b002f706ea97fcab91d5b3c33675f70ffdbcd8b"
+  ],
+  "description": "MELORA release signing certificates. SHA-256 of the signing certificate, lowercase hex. Update this file before a key rotation ships."
+}

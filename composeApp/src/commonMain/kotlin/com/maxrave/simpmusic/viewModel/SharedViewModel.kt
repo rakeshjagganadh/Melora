@@ -60,6 +60,7 @@ import com.maxrave.domain.repository.PlaylistRepository
 import com.maxrave.domain.repository.SongRepository
 import com.maxrave.domain.repository.StreamRepository
 import com.maxrave.domain.repository.UpdateRepository
+import com.maxrave.domain.trust.MeloraTrust
 import com.maxrave.domain.utils.Resource
 import com.maxrave.domain.utils.YouTubeLikeStatus
 import com.maxrave.domain.utils.isEndlessQueueId
@@ -1294,8 +1295,10 @@ class SharedViewModel(
     }
 
     /**
-     * [signingCerts]: SHA-256 hex of each certificate this APK is signed with. A failed fetch leaves
-     * the app usable — it plays offline, and an unknown answer must not lock out our own users.
+     * [signingCerts]: SHA-256 hex of each certificate this APK is signed with. Trust comes only
+     * from MELORA's validated manifest, a previously validated cached copy, or the pinned MELORA
+     * certificate compiled into this build. An unrecognised certificate always blocks; a network
+     * failure never blocks while a known-good trust source exists.
      */
     fun checkOfficialBuild(
         packageName: String,
@@ -1306,10 +1309,14 @@ class SharedViewModel(
             return
         }
         viewModelScope.launch {
-            updateRepository.getFdroidSigningKeys().collect { response ->
-                val keys = response.data
-                // No certificate read at all is an unknown answer, and unknown never blocks.
-                if (response is Resource.Success && keys != null && signingCerts.isNotEmpty() && keys.none { it in signingCerts }) {
+            updateRepository.getTrustedSigningFingerprints(VersionManager.getVersionName()).collect { response ->
+                val trusted = response.data
+                if (
+                    response is Resource.Success &&
+                    trusted != null &&
+                    signingCerts.isNotEmpty() &&
+                    !MeloraTrust.matches(signingCerts, trusted)
+                ) {
                     _isOfficialBuild.value = false
                 }
             }

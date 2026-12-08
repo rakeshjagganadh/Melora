@@ -10,6 +10,16 @@ import androidx.compose.ui.graphics.Color
  */
 val seed = Color(0xFF8ECAE6)
 
+/** Secondary brand accent, sampled from the blue lobe of the approved Sonic M. */
+val brandSecondary = Color(0xFF579DFF)
+
+/** Tertiary accent pair, sampled from the periwinkle lobe of the approved Sonic M. */
+val brandTertiaryLight = Color(0xFF9FA9FD)
+val brandTertiaryDark = Color(0xFF806FFD)
+
+/** Accessible link colour for light surfaces; dark theme uses the generated primary role. */
+val linkLight = Color(0xFF00708F)
+
 // ===== Semantic colors (not derivable from the color scheme) =====
 
 /** Liked/favorite state (heart buttons, favorite tiles). */
@@ -17,6 +27,9 @@ val favoriteColor = Color(0xFFFF4081)
 
 /** Currently playing lyric line. */
 val lyricActiveColor = Color(0xFFFFFF00)
+
+/** Downloaded state. Appearance is intentionally unchanged from the legacy teal. */
+val downloadedColor = Color(0xFF00A0CB)
 
 val shimmerBackground = Color(0x7E383737)
 val shimmerLine = Color(0xFF4D4848)

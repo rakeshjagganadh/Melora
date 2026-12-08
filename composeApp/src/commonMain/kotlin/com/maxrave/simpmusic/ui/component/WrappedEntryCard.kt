@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.maxrave.simpmusic.ui.component.taste.libraryCardColor
 import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.screen.home.wrapped.formatCount
@@ -102,10 +103,10 @@ internal fun EntryCard(
         modifier = modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(CARD_RADIUS),
         elevation = CardDefaults.elevatedCardElevation(),
-        // `elevatedCardColors`' own container is `surfaceContainerLow`, which on the Analytics page
-        // sits almost on top of the artwork-tinted background it is drawn over. One step up keeps
-        // the card reading as an object there, and still as a card on the flat Library page.
-        colors = CardDefaults.elevatedCardColors().copy(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        // Share the Library card role: on Android and on force-dark Analytics this is the same
+        // `surfaceContainerHigh` as before, so the card still reads as an object over artwork; on
+        // light Desktop it lifts to the same white the Taste and collection cards use.
+        colors = CardDefaults.elevatedCardColors().copy(containerColor = libraryCardColor()),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(GUTTER),

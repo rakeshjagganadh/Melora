@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.maxrave.simpmusic.ui.icon.Explicit
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.theme.LocalAppColors
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
@@ -46,7 +47,7 @@ fun AIBadge() {
             .padding(3.dp)
             .wrapContentWidth()
             .clip(RoundedCornerShape(2.dp))
-            .background(Color.LightGray),
+            .background(LocalAppColors.current.tertiary),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(

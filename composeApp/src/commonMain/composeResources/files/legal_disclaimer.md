@@ -1,3 +1,5 @@
+MELORA is an independent continuation built upon the open-source SimpMusic project. The original project and its contributors retain their respective copyrights and attributions.
+
 ## Legal Disclaimer & Terms of Use
 
 ### 1. 100% Free, Open-Source & Strictly Non-Commercial

@@ -110,24 +110,31 @@ for APK_PATH in $APK_PATHS; do
   RELEASE_NAME="${RELEASE_NAME/$MODULE-/}"
   SIGNED_APK_PATH="$SIGNED_APK_OUTPUT_DIR/SimpMusic-$BUILD_VARIANT$NAME_SUFFIX-$(basename "$RELEASE_NAME")"
 
-  echo "[Step 4] Aligning the APK: $APK_PATH..."
-  if [ ! -f "$ZIPALIGN" ]; then
-    echo "Error: zipalign tool not found in Android SDK."
-    exit 1
-  fi
-  "$ZIPALIGN" -v 4 "$APK_PATH" "$ALIGNED_APK_PATH"
-  echo "APK aligned and saved to: $ALIGNED_APK_PATH"
+  # Gradle signs the release itself when the MELORA_* environment variables are present.
+  # Never sign an already-signed APK: apksigner would refuse and the build would look broken.
+  if "$APKSIGNER" verify "$APK_PATH" >/dev/null 2>&1; then
+    echo "[Step 4] APK already signed by Gradle; skipping external signing: $APK_PATH"
+    SIGNED_APK_PATH="$APK_PATH"
+  else
+    echo "[Step 4] Aligning the APK: $APK_PATH..."
+    if [ ! -f "$ZIPALIGN" ]; then
+      echo "Error: zipalign tool not found in Android SDK."
+      exit 1
+    fi
+    "$ZIPALIGN" -v 4 "$APK_PATH" "$ALIGNED_APK_PATH"
+    echo "APK aligned and saved to: $ALIGNED_APK_PATH"
 
-  echo "[Step 5] Signing the APK: $ALIGNED_APK_PATH..."
-  "$APKSIGNER" sign \
-    --alignment-preserved \
-    --ks "$KEYSTORE_PATH" \
-    --ks-key-alias "$KEY_ALIAS" \
-    --ks-pass pass:"$KEYSTORE_PASSWORD" \
-    --key-pass pass:"$KEY_PASSWORD" \
-    --out "$SIGNED_APK_PATH" \
-    "$ALIGNED_APK_PATH"
-  echo "APK signed successfully: $SIGNED_APK_PATH"
+    echo "[Step 5] Signing the APK: $ALIGNED_APK_PATH..."
+    "$APKSIGNER" sign \
+      --alignment-preserved \
+      --ks "$KEYSTORE_PATH" \
+      --ks-key-alias "$KEY_ALIAS" \
+      --ks-pass pass:"$KEYSTORE_PASSWORD" \
+      --key-pass pass:"$KEY_PASSWORD" \
+      --out "$SIGNED_APK_PATH" \
+      "$ALIGNED_APK_PATH"
+    echo "APK signed successfully: $SIGNED_APK_PATH"
+  fi
 
   echo "[Step 6] Verifying the signed APK: $SIGNED_APK_PATH..."
   "$APKSIGNER" verify --verbose "$SIGNED_APK_PATH"

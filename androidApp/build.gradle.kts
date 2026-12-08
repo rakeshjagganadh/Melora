@@ -20,7 +20,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.maxrave.simpmusic"
+        applicationId = "org.melora.music"
         minSdk = 26
         targetSdk = 36
         versionCode =
@@ -83,8 +83,25 @@ android {
         }
     }
 
+    // MELORA release signing is supplied by the environment; no credential lives in the repo.
+    // When the variables are absent the release stays unsigned for the external signing script.
+    val meloraKeystorePath = providers.environmentVariable("MELORA_KEYSTORE_PATH").orNull
+    signingConfigs {
+        create("meloraRelease") {
+            if (!meloraKeystorePath.isNullOrBlank()) {
+                storeFile = file(meloraKeystorePath)
+                storePassword = providers.environmentVariable("MELORA_KEYSTORE_PASSWORD").orNull ?: ""
+                keyAlias = providers.environmentVariable("MELORA_KEY_ALIAS").orNull ?: ""
+                keyPassword = providers.environmentVariable("MELORA_KEY_PASSWORD").orNull ?: ""
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (signingConfigs.findByName("meloraRelease")?.storeFile != null) {
+                signingConfig = signingConfigs.getByName("meloraRelease")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -188,8 +205,9 @@ dependencies {
 }
 
 sentry {
-    org.set("simpmusic")
-    projectName.set("android")
+    // MELORA's own Sentry organisation/project. An empty DSN from local.properties simply disables reporting.
+    org.set("melora")
+    projectName.set("melora-android")
     ignoredFlavors.set(setOf("foss"))
     ignoredBuildTypes.set(setOf("debug"))
     autoInstallation.enabled = false

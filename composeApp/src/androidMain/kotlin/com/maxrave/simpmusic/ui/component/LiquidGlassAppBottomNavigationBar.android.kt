@@ -65,6 +65,8 @@ private const val BAR_MORPH_MS = 300
 private val BarEdgePadding = 16.dp
 private val SearchGap = 12.dp
 private val SearchSize = 56.dp
+private val TabIconSize = 24.dp
+private val TabLabelPadding = 4.dp
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

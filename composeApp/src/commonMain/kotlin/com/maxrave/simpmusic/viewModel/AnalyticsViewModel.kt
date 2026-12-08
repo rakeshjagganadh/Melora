@@ -52,6 +52,15 @@ class AnalyticsViewModel(
     val analyticsUIState: StateFlow<AnalyticsUiState> get() = _analyticsUIState.asStateFlow()
 
     /**
+     * Separate StateFlow for recently played records, so HomeScreen can observe
+     * only this data without recomposing on every analyticsUiState emission.
+     */
+    private val _recentlyRecord: MutableStateFlow<List<Pair<PlaybackEventEntity, SongEntity>>> =
+        MutableStateFlow(emptyList())
+    val recentlyRecord: StateFlow<List<Pair<PlaybackEventEntity, SongEntity>>> =
+        _recentlyRecord.asStateFlow()
+
+    /**
      * The signed-in YouTube account's name, printed on the listening receipt; null when signed out.
      * The same key Home reads its account name from — sign-in, account switch and sign-out keep it.
      */
@@ -338,19 +347,12 @@ class AnalyticsViewModel(
                     offset = 0,
                     limit = 5,
                 ).collect { events ->
-                    events
+                    val mapped = events
                         .mapNotNull { event ->
-                            val song = songRepository.getSongById(event.videoId).lastOrNull() ?: return@mapNotNull null
-                            event to song
-                        }.let {
-                            if (it.isNotEmpty()) {
-                                _analyticsUIState.update { state ->
-                                    state.copy(
-                                        recentlyRecord = LocalResource.Success(it),
-                                    )
-                                }
-                            }
+                            val song = songRepository.getSongById(event.videoId).lastOrNull()
+                            song?.let { event to it }
                         }
+                    _recentlyRecord.update { mapped }
                 }
         }
     }

@@ -628,8 +628,8 @@ private fun NowPlayingSoundCloudLayout(
                 Spacer(modifier = Modifier.height(12.dp))
                 CommentBox(
                     backdrop = backdrop,
-                    onOpen = actions.onShowComments,
-                    onReaction = actions.onWriteComment,
+                    position = position,
+                    onWriteComment = actions.onWriteComment,
                     modifier = Modifier.padding(horizontal = CARD_PADDING),
                 )
             }
@@ -926,28 +926,28 @@ private fun CornerIconButton(
 }
 
 /**
- * SoundCloud's comment box under the waveform: a tap opens the comments sheet, an emoji opens it
- * with that emoji already typed.
+ * SoundCloud's comment box under the waveform: a tap opens the comments sheet with the playhead time
+ * captured at that moment, an emoji opens it with the time and that emoji already typed.
  */
 @Composable
 private fun CommentBox(
     backdrop: PlatformBackdrop,
-    onOpen: () -> Unit,
-    onReaction: (String) -> Unit,
+    position: () -> Long,
+    onWriteComment: (String) -> Unit,
     modifier: Modifier = Modifier,
-) {
+) = LeftToRight {
     val colors = MaterialTheme.colorScheme
+    val latestPosition by rememberUpdatedState(position)
     Row(
         modifier =
             modifier
                 .fillMaxWidth()
                 .height(COMMENT_BOX_HEIGHT)
                 .then(
-                    // Glass while the app's glass is on; static, since a press would bulge a pill this
-                    // wide (the tap still ripples).
+                    // Static glass: a press would bulge a pill this wide (the tap still ripples).
                     Modifier.liquidGlass(backdrop = backdrop, shape = CircleShape, interactive = false),
                 ).clip(CircleShape)
-                .clickable(onClick = onOpen)
+                .clickable { onWriteComment("${soundCloudCommentTimestamp(latestPosition())} ") }
                 .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -956,6 +956,7 @@ private fun CommentBox(
             style = typo().bodyMedium,
             color = colors.onSurfaceVariant,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
         QUICK_REACTIONS.forEach { emoji ->
@@ -965,10 +966,22 @@ private fun CommentBox(
                 modifier =
                     Modifier
                         .clip(CircleShape)
-                        .clickable { onReaction(emoji) }
+                        .clickable { onWriteComment("${soundCloudCommentTimestamp(latestPosition())} $emoji") }
                         .padding(horizontal = 8.dp, vertical = 4.dp),
             )
         }
+    }
+}
+
+/** YouTube-compatible timestamps, including hour-long tracks; captured again at the actual tap. */
+internal fun soundCloudCommentTimestamp(positionMs: Long): String {
+    val totalSeconds = positionMs.coerceAtLeast(0L) / 1000L
+    val seconds = (totalSeconds % 60L).toString().padStart(2, '0')
+    val minutes = totalSeconds / 60L
+    return if (minutes < 60L) {
+        "${minutes.toString().padStart(2, '0')}:$seconds"
+    } else {
+        "${minutes / 60L}:${(minutes % 60L).toString().padStart(2, '0')}:$seconds"
     }
 }
 

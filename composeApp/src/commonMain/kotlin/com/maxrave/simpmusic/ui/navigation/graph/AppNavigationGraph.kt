@@ -22,10 +22,12 @@ import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.home.HomeScreen
 import com.maxrave.simpmusic.ui.screen.home.analytics.AnalyticsScreen
 import com.maxrave.simpmusic.ui.screen.home.wrapped.WrappedScreen
+import com.maxrave.simpmusic.viewModel.AnalyticsViewModel
 import com.maxrave.simpmusic.ui.screen.library.LibraryScreen
 import com.maxrave.simpmusic.ui.screen.library.MixForYouScreen
 import com.maxrave.simpmusic.ui.screen.other.SearchScreen
 import com.maxrave.simpmusic.ui.screen.player.FullscreenPlayer
+import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
 @ExperimentalMaterial3Api
@@ -59,6 +61,7 @@ fun AppNavigationGraph(
         composable<HomeDestination> {
             HomeScreen(
                 onScrolling = onScrolling,
+                analyticsViewModel = koinViewModel(),
                 navController = navController,
             )
         }

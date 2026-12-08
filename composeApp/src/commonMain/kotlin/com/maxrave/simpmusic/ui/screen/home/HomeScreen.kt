@@ -18,6 +18,7 @@ import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -202,6 +203,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.all
+import simpmusic.composeapp.generated.resources.app_icon
 import simpmusic.composeapp.generated.resources.cancel
 import simpmusic.composeapp.generated.resources.chart
 import simpmusic.composeapp.generated.resources.commute
@@ -229,6 +231,12 @@ import simpmusic.composeapp.generated.resources.romance
 import simpmusic.composeapp.generated.resources.sad
 import simpmusic.composeapp.generated.resources.sleep
 import simpmusic.composeapp.generated.resources.top_artists
+import com.maxrave.domain.data.entities.SongEntity
+import com.maxrave.domain.data.entities.analytics.PlaybackEventEntity
+import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
+import com.maxrave.simpmusic.ui.screen.home.analytics.formatPlayedAt
+import com.maxrave.simpmusic.viewModel.AnalyticsViewModel
+import simpmusic.composeapp.generated.resources.your_recently_played
 import simpmusic.composeapp.generated.resources.warning
 import simpmusic.composeapp.generated.resources.what_is_best_choice_today
 import simpmusic.composeapp.generated.resources.workout
@@ -263,6 +271,8 @@ private val homeMoods =
 fun HomeScreen(
     onScrolling: (onTop: Boolean) -> Unit = {},
     viewModel: HomeViewModel =
+        koinViewModel(),
+    analyticsViewModel: AnalyticsViewModel =
         koinViewModel(),
     sharedViewModel: SharedViewModel =
         koinInject(),
@@ -299,6 +309,7 @@ fun HomeScreen(
     val chipRowState = rememberScrollState()
     val params by viewModel.params.collectAsStateWithLifecycle()
     val homeListState by viewModel.homeListState.collectAsStateWithLifecycle()
+    val recentlyPlayed by analyticsViewModel.recentlyRecord.collectAsStateWithLifecycle(emptyList())
     val continuation by viewModel.continuation.collectAsStateWithLifecycle()
 
     val shouldShowLogInAlert by viewModel.showLogInAlert.collectAsStateWithLifecycle()
@@ -702,7 +713,7 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         itemsIndexed(homeShelves, key = { _, item ->
-                            item.hashCode().toString() + (mainHomeThumbnail ?: "nothumb")
+                            item.hashCode().toString()
                         }) { index, item ->
                             Box {
                                 if (index == 0) {
@@ -831,6 +842,48 @@ fun HomeScreen(
                                             navController = navController,
                                             data = item,
                                         )
+                                    }
+                                }
+                            }
+                        }
+                        item {
+                            if (recentlyPlayed.isNotEmpty()) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 15.dp),
+                                ) {
+                                    Column {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    navController.navigate(AnalyticsDestination)
+                                                },
+                                        ) {
+                                            Text(
+                                                text = stringResource(Res.string.your_recently_played),
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(16.dp))
+                                        LazyRow(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        ) {
+                                            items(
+                                                recentlyPlayed,
+                                                key = { "${it.first.videoId}-${it.first.timestamp}" },
+                                            ) { pair ->
+                                                val event = pair.first
+                                                val song = pair.second
+                                                RecentlyPlayedSongRow(
+                                                    song = song,
+                                                    event = event,
+                                                    sharedViewModel = sharedViewModel,
+                                                    navController = navController,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1158,6 +1211,7 @@ private fun HomeAccountButton(
             size = 44.dp,
             contentDescription = displayName,
             modifier = Modifier.clickable { menuOpen = true },
+            brandMark = true,
         )
         DropdownMenu(
             expanded = menuOpen,
@@ -1220,6 +1274,8 @@ private fun AccountAvatar(
     size: Dp,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    // Only Home's top-left button wears the brand mark; the avatar inside its popup stays a person.
+    brandMark: Boolean = false,
 ) {
     val avatarModifier =
         Modifier
@@ -1247,12 +1303,22 @@ private fun AccountAvatar(
             modifier = avatarModifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(
-                imageVector = SimpIcons.Person,
-                contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(size * 0.6f),
-            )
+            if (brandMark) {
+                // The existing transparent Sonic M used on About/Credits and the nav rail. It is
+                // larger than the person glyph because its own art carries transparent padding.
+                Image(
+                    painter = painterResource(Res.drawable.app_icon),
+                    contentDescription = contentDescription,
+                    modifier = Modifier.size(size * 0.8f),
+                )
+            } else {
+                Icon(
+                    imageVector = SimpIcons.Person,
+                    contentDescription = contentDescription,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(size * 0.6f),
+                )
+            }
         }
     }
 }
@@ -1438,7 +1504,7 @@ fun ChartTitle() {
             style = typo().bodyMedium,
         )
         Text(
-            text = stringResource(Res.string.simpmusic_charts),
+            text = "Melora Charts",
             style = typo().headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
@@ -1584,6 +1650,94 @@ fun ChartData(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                 scrollState = podcastGridState,
                 flingBehavior = podcastFlingBehavior,
+            )
+        }
+    }
+}
+
+
+
+/**
+ * Recently Played song row shown on the Home screen shelf.
+ */
+@Composable
+private fun RecentlyPlayedSongRow(
+    song: SongEntity,
+    event: PlaybackEventEntity,
+    sharedViewModel: SharedViewModel,
+    navController: NavController,
+) {
+    val songTrack = song.toTrack()
+    val playlistName = stringResource(Res.string.your_recently_played)
+    Box(
+        modifier =
+            Modifier
+                .size(92.dp, 152.dp)
+                .padding(vertical = 4.dp),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        sharedViewModel.setQueueData(
+                            QueueData.Data(
+                                listTracks = arrayListOf(songTrack),
+                                firstPlayedTrack = songTrack,
+                                playlistId = null,
+                                playlistName = playlistName,
+                                playlistType = PlaylistType.RADIO,
+                                continuation = null,
+                            ),
+                        )
+                        sharedViewModel.loadMediaItem(
+                            songTrack,
+                            Config.PLAYLIST_CLICK,
+                            0,
+                        )
+                    },
+        ) {
+            AsyncImage(
+                model =
+                    ImageRequest
+                        .Builder(LocalPlatformContext.current)
+                        .data(song.thumbnails ?: "")
+                        .crossfade(true)
+                        .build(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                // Same radius as the other Home artwork cards.
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(8.dp)),
+            )
+            Text(
+                text = song.title,
+                style = typo().bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 2.dp, top = 6.dp, end = 2.dp),
+            )
+            Text(
+                text = song.artistName?.joinToString(", ") ?: "",
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 2.dp, top = 2.dp, end = 2.dp),
+            )
+            Text(
+                text = formatPlayedAt(event.timestamp),
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 2.dp, top = 2.dp, end = 2.dp),
             )
         }
     }

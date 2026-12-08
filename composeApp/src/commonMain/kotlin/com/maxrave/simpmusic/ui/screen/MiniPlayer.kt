@@ -272,7 +272,7 @@ fun MiniPlayer(
             modifier =
                 modifier
                     .then(
-                        Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(16.dp))
+                        Modifier.liquidGlass(backdrop, layer, luminance, RoundedCornerShape(20.dp))
                     ).then(
                         Modifier
                             .clip(miniPlayerShape)
@@ -631,9 +631,9 @@ fun MiniPlayer(
                         isSmallSize = true,
                         plainPlayPause = true,
                         horizontalPadding = 0.dp,
-                        // Dark keeps the familiar seed; light needs the darker seed-derived
-                        // primary or the active state washes out on the light glass.
-                        activeColor = if (isDarkTheme) com.maxrave.simpmusic.ui.theme.seed else MaterialTheme.colorScheme.primary,
+                        // One theme-aware role in both modes: the raw pastel seed washed out on
+                        // light glass and ignored custom/wallpaper themes.
+                        activeColor = MaterialTheme.colorScheme.primary,
                         contentColor = textColor,
                     ) {
                         sharedViewModel.onUIEvent(it)

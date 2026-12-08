@@ -110,6 +110,7 @@ import com.maxrave.simpmusic.ui.icon.VolumeDown
 import com.maxrave.simpmusic.ui.icon.VolumeUp
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentActions
 import com.maxrave.simpmusic.ui.screen.player.content.NowPlayingContentState
+import com.maxrave.simpmusic.ui.theme.LocalAppColors
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.UIEvent
 import org.jetbrains.compose.resources.stringResource
@@ -197,7 +198,7 @@ internal fun rememberAppleMusicTypography(): AppleMusicTypography {
         times = t.bodyMedium.copy(color = AppleMusicSecondaryText),
         footer = t.bodySmall.copy(color = AppleMusicSecondaryText),
         idleLyric = t.bodyMedium.copy(color = Color.White),
-        idleTranslated = t.bodyMedium.copy(color = Color.Yellow),
+        idleTranslated = t.bodyMedium.copy(color = LocalAppColors.current.lyricActive),
         // The line over the progress bar is the inline lyric line Classic and M3E draw under their
         // artwork: labelSmall in white, the same role and colour.
         lyricStrip = t.labelSmall.copy(color = Color.White),

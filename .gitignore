@@ -47,3 +47,14 @@ sentry.properties
 /desktopApp/generated.conveyor.conf
 # Conveyor output directory
 /output/
+
+# Agent/scratch build logs at the repository root (not project assets)
+/*.txt
+/BUILD_RECOVERY_REPORT.md
+
+# Never allow signing material or secret files into the repository
+*.jks
+*.keystore
+*.p12
+release.env
+*.env

@@ -29,6 +29,10 @@ import com.maxrave.simpmusic.expect.ui.platformDynamicColorScheme
 data class AppColors(
     val favorite: Color,
     val lyricActive: Color,
+    val downloaded: Color,
+    val brandSecondary: Color,
+    val tertiary: Color,
+    val link: Color,
     val shimmerBackground: Color,
     val shimmerLine: Color,
     val overlay: Color,
@@ -39,6 +43,11 @@ private val DarkAppColors =
     AppColors(
         favorite = favoriteColor,
         lyricActive = lyricActiveColor,
+        downloaded = downloadedColor,
+        brandSecondary = brandSecondary,
+        tertiary = brandTertiaryDark,
+        // Dark links use colorScheme.primary through appLinkColor(); this value is the light fallback.
+        link = linkLight,
         shimmerBackground = shimmerBackground,
         shimmerLine = shimmerLine,
         overlay = overlay,
@@ -48,6 +57,7 @@ private val DarkAppColors =
 // Overlays stay dark in both themes: they cover artwork, where content is always light.
 private val LightAppColors =
     DarkAppColors.copy(
+        tertiary = brandTertiaryLight,
         shimmerBackground = shimmerBackgroundLight,
         shimmerLine = shimmerLineLight,
     )
@@ -56,6 +66,15 @@ val LocalAppColors = staticCompositionLocalOf { DarkAppColors }
 
 /** True in dark theme. Provided by [AppTheme] so platform glass (blur/tint) can adapt reliably. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
+
+/**
+ * Link colour. Light surfaces need the darker accessible token because the generated pastel primary
+ * does not reach 4.5:1 on the neutral page; dark surfaces use the generated primary role so links
+ * follow custom and wallpaper themes.
+ */
+@Composable
+fun appLinkColor(): Color =
+    if (LocalIsDarkTheme.current) MaterialTheme.colorScheme.primary else LocalAppColors.current.link
 
 /**
  * The dark scheme to use for immersive screens while the app itself is on the light theme.

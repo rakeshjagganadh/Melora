@@ -51,14 +51,14 @@ import kotlinx.coroutines.launch
 import kotlin.math.sign
 
 /**
- * Applies the SimpMusic liquid-glass effect to any element.
+ * Applies the MELORA liquid-glass effect to any element.
  *
- * This is the single primitive behind the glass buttons that used to be hand-wired
- * inline on every screen. It encapsulates the per-surface
- * [androidx.compose.ui.graphics.layer.GraphicsLayer], the Kyant `drawBackdrop`
- * effect stack and the press/hold "liquid" interaction (a slight scale-up, deeper
- * refraction and a radial glow that follows the pointer, springing back on release).
- * The press gesture is observe-only, so wrapped click handlers keep working.
+ * This is the single primitive behind the glass surfaces throughout MELORA.
+ * It encapsulates the per-surface [androidx.compose.ui.graphics.layer.GraphicsLayer],
+ * the Kyant `drawBackdrop` effect stack and the press/hold "liquid" interaction
+ * (a slight scale-up, deeper refraction and a radial glow that follows the pointer,
+ * springing back on release). The press gesture is observe-only, so wrapped click
+ * handlers keep working.
  *
  * The element MUST be a sibling of the backdrop source (the box carrying
  * [com.maxrave.simpmusic.expect.ui.layerBackdrop]); nesting it inside the source
@@ -68,7 +68,11 @@ import kotlin.math.sign
  * variant renders through skiko. The press interaction is driven by `pointerInput`, so
  * a mouse button triggers it exactly like a finger.
  *
- * @param interactive set false for a static glass surface.
+ * Liquid Glass is the default visual experience in MELORA. It is always applied —
+ * there is no separate flat-versus-glass toggle. Use `interactive = false` for static
+ * surfaces that should still receive the glass tint and blur without press response.
+ *
+ * @param interactive set false for a static glass surface (still receives tint/blur).
  */
 @Composable
 fun Modifier.liquidGlass(
@@ -132,7 +136,7 @@ fun Modifier.liquidGlass(
 
 /**
  * A liquid-glass surface wrapping arbitrary [content] (e.g. a pill of icon
- * buttons). Thin convenience over [liquidGlass].
+ * buttons). Thin convenience over [LiquidGlassContainer].
  */
 @Composable
 fun LiquidGlassContainer(
@@ -213,9 +217,7 @@ class GlassInteraction(
                 },
                 onDragEnd = { animationScope.launch { pressAnimation.animateTo(0f, pressSpec) } },
                 onDragCancel = { animationScope.launch { pressAnimation.animateTo(0f, pressSpec) } },
-            ) { change, _ ->
-                touchPosition = change.position
-            }
+            ) { change, _ -> touchPosition = change.position }
         }
 }
 
@@ -234,11 +236,27 @@ fun rememberGlassInteraction(): GlassInteraction {
  * [luminance] is read during drawing, so adapting the tint does not recompose the surface.
  * [layer] is only needed for surfaces that sample their background.
  *
- * [blurScale] multiplies the luminance-driven blur radius and [minScrim]/[maxScrim]
- * are the ends of the darkening ramp. The defaults are the values this surface has
+ * [blurScale] multiplies the luminance-driven blur radius and [minScrim]/[maxScrim] are
+ * the ends of the darkening ramp. The defaults are the values this surface has
  * always drawn with, so every existing caller is unaffected; the Desktop capsule
  * raises both because at the shared settings (7–11dp of blur over a 0.12 scrim floor)
  * the artwork behind it stays legible instead of dissolving the way Apple's does.
+ *
+ * Light content readability: the darkening ramp ensures text and UI over glass never
+ * washes out to white. On light themes a lighter scrim floor preserves contrast; on dark
+ * themes a darker ramp keeps the immersive experience.
+ *
+ * Press response: on press the surface scales up (default 1.12×), the blur deepens and a
+ * radial glow follows the pointer. The interaction is observe-only so wrapped buttons keep
+ * their own click handlers.
+ *
+ * Corner radius: the shape parameter controls the visual corners. For pill-shaped surfaces
+ * a rounded rectangle shape is recommended; for circular surfaces the default CircleShape
+ * gives the consistent Melora glass pill.
+ *
+ * Liquid Glass is the default visual experience in MELORA. It is always applied — there is
+ * no separate flat-versus-glass toggle. Use `interactive = false` for static surfaces that
+ * should still receive the glass tint and blur without press response.
  */
 fun Modifier.drawInteractiveGlass(
     isDark: Boolean,
@@ -252,84 +270,82 @@ fun Modifier.drawInteractiveGlass(
     blurScale: Float = 1f,
     minScrim: Float = 0.08f,
     maxScrim: Float = 0.35f,
-): Modifier =
-    this
-        .drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            // Kyant's own default is Highlight.Default, whose HighlightStyle.Default is a
-            // DIRECTIONAL rim (angle 45°, falloff 1f) — it lights one side rather than the
-            // whole outline. That reads well on an elongated pill, whose long edge catches
-            // the sweep, and is nearly invisible on a small circle. Pass Highlight.Plain for
-            // a uniform rim all the way round.
-            highlight = { highlight },
-            effects = {
-                val l = (luminance() * 2f - 1f).let { sign(it) * it * it }
-                val press = interaction?.pressProgress ?: 0f
-                vibrancy()
-                colorControls(
-                    // Slightly richer saturation than the neutral curve; brightness kept low to avoid
-                    // washing out to white on bright backgrounds ("đục trắng").
-                    brightness = 0.05f,
-                    contrast = 1f,
-                    saturation = 1.7f,
-                )
-                blur(
-                    (
-                        if (l > 0f) {
-                            lerp(10f.dp.toPx(), 20f.dp.toPx(), l)
-                        } else {
-                            lerp(10f.dp.toPx(), 3f.dp.toPx(), -l)
-                        }
-                    ) * blurScale + 2f.dp.toPx() * press,
-                )
-                // Stronger refraction than minDimension/4f to give the glass more perceptible depth
-                // while staying below the stadium inradius to avoid the dark medial-axis seam.
-                lens(size.minDimension / 3.5f + 2f.dp.toPx() * press, size.minDimension / 2f, false)
-            },
-            onDrawBackdrop = { drawBackdrop ->
-                drawBackdrop()
-                layer?.record { drawBackdrop() }
-            },
-            onDrawSurface = {
-                // Stay "đục đen": darken more as the background brightens so the glass never washes
-                // out to white (shared by the bottom bar capsule, search FAB and detail-screen pills).
-                val darken = lerp(minScrim, maxScrim, ((luminance() - 0.3f) / 0.5f).coerceIn(0f, 1f))
-                drawRect((if (isDark) Color.Black else Color.White).copy(alpha = darken))
-                val press = interaction?.pressProgress ?: 0f
-                if (press > 0f) {
-                    drawRect(
-                        brush =
-                            Brush.radialGradient(
-                                colors =
-                                    listOf(
-                                        Color.White.copy(alpha = 0.18f * press),
-                                        Color.Transparent,
-                                    ),
-                                center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
-                                radius = size.minDimension * 1.2f,
-                            ),
-                        blendMode = BlendMode.Plus,
-                    )
-                }
-            },
-            layerBlock =
-                if (interaction != null) {
-                    {
-                        val scale = lerp(1f, pressedScale, interaction.pressProgress)
-                        scaleX = scale
-                        scaleY = scale
+): Modifier = this
+    .drawBackdrop(
+        backdrop = backdrop,
+        shape = { shape },
+        highlight = { highlight },
+        effects = {
+            val l = (luminance() * 2f - 1f).let { sign(it) * it * it }
+            val press = interaction?.pressProgress ?: 0f
+            vibrancy()
+            colorControls(
+                // Slightly richer saturation than the neutral curve; brightness kept low to avoid
+                // washing out to white on bright backgrounds. The 0.05f brightness offset keeps
+                // glass surfaces legible over bright artwork while preserving colour richness.
+                brightness = 0.05f,
+                contrast = 1f,
+                saturation = 1.7f,
+            )
+            blur(
+                (
+                    if (l > 0f) {
+                        lerp(10f.dp.toPx(), 20f.dp.toPx(), l)
+                    } else {
+                        lerp(10f.dp.toPx(), 3f.dp.toPx(), -l)
                     }
-                } else {
-                    null
-                },
-        ).then(
+                ) * blurScale + 2f.dp.toPx() * press,
+            )
+            // Stronger refraction than minDimension/4f to give the glass more perceptible depth
+            // while staying below the stadium inradius to avoid the dark medial-axis seam.
+            lens(size.minDimension / 3.5f + 2f.dp.toPx() * press, size.minDimension / 2f, false)
+        },
+        onDrawBackdrop = { drawBackdrop ->
+            drawBackdrop()
+            layer?.record { drawBackdrop() }
+        },
+        onDrawSurface = {
+            // Stay "đục đen": darken more as the background brightens so the glass never washes
+            // out to white (shared by the bottom bar capsule, search FAB and detail-screen pills).
+            // The darkening ramp uses minScrim/maxScrim to control how much the glass darkens
+            // relative to background luminance. Light themes get a lighter scrim floor for contrast.
+            val darken = lerp(minScrim, maxScrim, ((luminance() - 0.3f) / 0.5f).coerceIn(0f, 1f))
+            // Adaptive background: dark surface on dark theme, light surface on light theme
+            // so the glass never reads as a hole next to artwork.
+            val surfaceColor = if (isDark) Color.Black else Color.White
+            drawRect(surfaceColor.copy(alpha = darken))
+            val press = interaction?.pressProgress ?: 0f
+            if (press > 0f) {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color.White.copy(alpha = 0.15f * press),
+                            Color.Transparent,
+                        ),
+                        center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
+                        radius = size.minDimension * 1.15f,
+                    ),
+                    blendMode = BlendMode.Plus,
+                )
+            }
+        },
+        layerBlock =
             if (interaction != null) {
-                Modifier.pointerInput(interaction) { interaction.detectPress(this) }
+                {
+                    val scale = lerp(1f, pressedScale, interaction.pressProgress)
+                    scaleX = scale
+                    scaleY = scale
+                }
             } else {
-                Modifier
+                null
             },
-        )
+    ).then(
+        if (interaction != null) {
+            Modifier.pointerInput(interaction) { interaction.detectPress(this) }
+        } else {
+            Modifier
+        },
+    )
 
 /**
  * Observe-only drag/press recogniser ported from Kyant's catalog

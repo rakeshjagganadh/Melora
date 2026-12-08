@@ -73,15 +73,27 @@ jobs:
           echo Last build tool version is: $BUILD_TOOL_VERSION
 
       # A pull request from a fork gets no secrets, so it only checks that the APK builds.
+      - name: Verify MELORA signing secrets (no upstream fallback)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
+          MELORA_KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          MELORA_KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          MELORA_KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+        run: |
+          for v in MELORA_SIGNING_KEY MELORA_KEYSTORE_PASSWORD MELORA_KEY_ALIAS MELORA_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
+          done
+
       - uses: kevin-david/zipalign-sign-android-release@v2
         id: sign_app
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           releaseDirectory: androidApp/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
+          signingKeyBase64: ${{ secrets.MELORA_SIGNING_KEY }}
+          alias: ${{ secrets.MELORA_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.MELORA_KEY_PASSWORD }}
           zipAlign: true
         env:
             BUILD_TOOLS_VERSION: ${{ env.BUILD_TOOL_VERSION }}
@@ -145,15 +157,27 @@ jobs:
           echo Last build tool version is: $BUILD_TOOL_VERSION
 
       # A pull request from a fork gets no secrets, so it only checks that the APK builds.
+      - name: Verify MELORA signing secrets (no upstream fallback)
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
+          MELORA_KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          MELORA_KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          MELORA_KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+        run: |
+          for v in MELORA_SIGNING_KEY MELORA_KEYSTORE_PASSWORD MELORA_KEY_ALIAS MELORA_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
+          done
+
       - uses: kevin-david/zipalign-sign-android-release@v2
         id: sign_app
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           releaseDirectory: vivoAndroidApp/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
+          signingKeyBase64: ${{ secrets.MELORA_SIGNING_KEY }}
+          alias: ${{ secrets.MELORA_KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.MELORA_KEY_PASSWORD }}
           zipAlign: true
         env:
             BUILD_TOOLS_VERSION: ${{ env.BUILD_TOOL_VERSION }}

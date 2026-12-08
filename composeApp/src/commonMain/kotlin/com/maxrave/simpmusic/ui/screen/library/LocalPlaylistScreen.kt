@@ -47,6 +47,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import com.maxrave.simpmusic.extension.barBlurStyle
@@ -161,6 +162,7 @@ import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.Sort
 import com.maxrave.simpmusic.ui.icon.TipsAndUpdates
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.LocalAppColors
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.LocalPlaylistUIEvent
@@ -642,6 +644,10 @@ fun LocalPlaylistScreen(
                                     ) {
                                         // AI Suggest — only when synced with YouTube
                                         if (shouldShowSuggestButton) {
+                                            // Read the tokens in composition; drawWithContent is not a
+                                            // composable context.
+                                            val shimmerStart = LocalAppColors.current.brandSecondary
+                                            val shimmerEnd = LocalAppColors.current.tertiary
                                             IconButton(
                                                 onClick = {
                                                     shouldShowSuggestions = !shouldShowSuggestions
@@ -661,8 +667,8 @@ fun LocalPlaylistScreen(
                                                                     Brush.linearGradient(
                                                                         colors =
                                                                             listOf(
-                                                                                Color(0xFF4C82EF),
-                                                                                Color(0xFFD96570),
+                                                                                shimmerStart,
+                                                                                shimmerEnd,
                                                                             ),
                                                                         start = Offset(offsetDraw, 0f),
                                                                         end =
@@ -890,7 +896,7 @@ fun LocalPlaylistScreen(
                                                                 ) {
                                                                     Icon(
                                                                         painter = painterResource(Res.drawable.baseline_downloaded),
-                                                                        tint = Color(0xFF00A0CB),
+                                                                        tint = LocalAppColors.current.downloaded,
                                                                         contentDescription = "",
                                                                         modifier = Modifier.size(22.dp),
                                                                     )
@@ -974,6 +980,10 @@ fun LocalPlaylistScreen(
                                 ) {
                                     // AI Suggest — only when synced with YouTube
                                     if (shouldShowSuggestButton) {
+                                        // Read the tokens in composition; drawWithContent is not a
+                                        // composable context.
+                                        val shimmerStart = LocalAppColors.current.brandSecondary
+                                        val shimmerEnd = LocalAppColors.current.tertiary
                                         IconButton(
                                             onClick = {
                                                 shouldShowSuggestions = !shouldShowSuggestions
@@ -993,8 +1003,8 @@ fun LocalPlaylistScreen(
                                                                 Brush.linearGradient(
                                                                     colors =
                                                                         listOf(
-                                                                            Color(0xFF4C82EF),
-                                                                            Color(0xFFD96570),
+                                                                            shimmerStart,
+                                                                            shimmerEnd,
                                                                         ),
                                                                     start = Offset(offsetDraw, 0f),
                                                                     end =
@@ -1137,7 +1147,7 @@ fun LocalPlaylistScreen(
                                                         ) {
                                                             Icon(
                                                                 painter = painterResource(Res.drawable.baseline_downloaded),
-                                                                tint = Color(0xFF00A0CB),
+                                                                tint = LocalAppColors.current.downloaded,
                                                                 contentDescription = "",
                                                                 modifier = Modifier.size(22.dp),
                                                             )
@@ -1473,7 +1483,7 @@ fun LocalPlaylistScreen(
                     SongSelectionAction(
                         icon = SimpIcons.Delete,
                         label = removeLabel,
-                        tint = Color.Red,
+                        tint = MaterialTheme.colorScheme.error,
                     ) {
                         selectionViewModel.removeFromLocalPlaylist(uiState.id, selectedIds)
                         selectionState.exit()

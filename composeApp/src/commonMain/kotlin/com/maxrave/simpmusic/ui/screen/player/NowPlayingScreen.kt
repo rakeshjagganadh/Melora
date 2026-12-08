@@ -466,7 +466,11 @@ fun NowPlayingScreenContent(
     // stays null, startColor stays black, and the M3E style falls back to the app seed (the
     // "canvas songs are always cyan" bug). Canvas songs hit this deterministically because the
     // canvas fetch always lands after the artwork bitmap.
+    // Defer palette generation by 150ms so the initial sheet-opening frame isn't blocked by
+    // CPU-intensive kmpalette color quantization. The sheet animates in first; palette colours
+    // resolve shortly after without affecting the transition animation.
     LaunchedEffect(Unit) {
+        delay(150)
         snapshotFlow { screenDataState.bitmap }
             .filterNotNull()
             .distinctUntilChanged()

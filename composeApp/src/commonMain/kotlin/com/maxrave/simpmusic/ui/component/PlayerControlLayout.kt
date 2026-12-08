@@ -33,7 +33,7 @@ import com.maxrave.simpmusic.ui.icon.Shuffle
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.icon.SkipNext
 import com.maxrave.simpmusic.ui.icon.SkipPrevious
-import com.maxrave.simpmusic.ui.theme.seed
+import androidx.compose.material3.MaterialTheme
 import com.maxrave.simpmusic.viewModel.UIEvent
 
 @Composable
@@ -46,10 +46,9 @@ fun PlayerControlLayout(
     // The capsule already pads its own edges; stacking this 20dp on top of that
     // read as a hole at both ends of the transport cluster.
     horizontalPadding: Dp = 20.dp,
-    // Tint for the ACTIVE shuffle/repeat state. The default keeps the raw seed (#8ECAE6) every
-    // existing call site had; the capsule passes a theme-aware colour because pastel seed on a
-    // light glass surface is nearly invisible.
-    activeColor: Color = seed,
+    // Tint for the ACTIVE shuffle/repeat state. A theme-aware role replaces the raw seed: the
+    // pastel literal was nearly invisible on the light glass capsule, and ignored custom themes.
+    activeColor: Color = MaterialTheme.colorScheme.primary,
     contentColor: Color = Color.White,
     onUIEvent: (UIEvent) -> Unit,
 ) = LeftToRight {

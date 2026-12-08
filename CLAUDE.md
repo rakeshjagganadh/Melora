@@ -1144,6 +1144,8 @@ if (getPlatform() == Platform.Android) {
   - `BrowserCookieSnapshot` uses the already bundled AndroidX SQLite driver on disposable copies, never a writable source connection. DB/WAL/SHM copies get bounded retries and `quick_check`; this is best-effort live copying, not an atomic backup. The private `simpmusic-browser-login` directory under the system temporary directory has Unix mode0700, copies mode0600, and a file lock guards active imports and cleanup. Copies are removed on normal/error paths; the next import removes abandoned UUID import directories after a crash. Only the empty lock file/directory may remain. Keys are import-local byte arrays cleared after use; decoded credentials are not put in UI state or new logs. YouTube persistence remains the existing DataStore/GoogleAccountEntity/ytdlp-cookie.txt path; Spotify keeps its existing sp_dc DataStore setting and writes no new cookie file.
   - Synthetic JVM tests cover decryption/hash/prefix errors, expiry/containers, header/Netscape scope, BinaryCookies bounds, authorization-denial injection, copied SQLite/WAL/cleanup/permissions, Chrome discovery without a cookie file, per-profile permission actions and Spotify/YouTube isolation in all three readers. They are **not executed yet** under the no-auto-build rule. Compilation, native settings/return behavior, the packaged macOS Keychain prompt identity, native GNOME/KWallet authorization, Flatpak/Zen discovery and real imports remain unverified; do not describe source checks as end-to-end verification. Koin singleton/ViewModel/contract changes require a fresh Stop/Run, not only Hot Reload; the owner controls the running app. No new module, dependency or build configuration was added.
 
+- **LRCLIB word-synced (Lyricsfile) lyrics + YAML dependency (2026-12-02, selective upstream port)**: `lyricsService` now prefers LRCLIB's `lyricsfile` (Lyricsfile 1.0 YAML) over `syncedLyrics`/`plainLyrics`, mapping word timings to the existing rich-sync model. This needs `io.heapy.kotaml:kotaml:0.113.0` in `commonMain` (Kaml 0.79.0 was JVM-transitive only and lacks `maxNestingDepth`/the parser APIs used here). Kotaml keeps Kaml's `com.charleskorn.kaml` package, so the root `build.gradle.kts` `resolutionStrategy` now **substitutes every `com.charleskorn.kaml:kaml*` request with the matching `io.heapy.kotaml:kotaml*` artifact** at 0.113.0 — without it the Android build fails `checkDebugDuplicateClasses`. No version bump to Kotlin/serialization/okio; those already matched. Files: `gradle/libs.versions.toml`, root `build.gradle.kts`, and `core/service/lyricsService` (new `parser/LyricsfileParser.kt` + commonTests, `LrclibObject`, `SimpMusicLyricsClient`, `build.gradle.kts`). `:lyricsService:jvmTest` passes.
+
 ## 🔄 CLAUDE.md Auto-Update Rule (MANDATORY)
 
 After completing any of the following types of changes, the AI agent **MUST** update this CLAUDE.md file:
@@ -1168,6 +1170,6 @@ After completing any of the following types of changes, the AI agent **MUST** up
 
 *This document helps AI Agents quickly understand the SimpMusic project. Update regularly when there are major changes to architecture or structure.*
 
-**Last updated**: 2026-11-08
+**Last updated**: 2026-12-02
 **Project version**: Check latest release on GitHub
 **Maintained by**: maxrave-dev and contributors

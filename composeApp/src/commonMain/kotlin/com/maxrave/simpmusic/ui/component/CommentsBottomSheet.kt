@@ -80,6 +80,7 @@ import com.maxrave.simpmusic.ui.icon.ThumbDown
 import com.maxrave.simpmusic.ui.icon.ThumbDownOutline
 import com.maxrave.simpmusic.ui.icon.ThumbUp
 import com.maxrave.simpmusic.ui.icon.ThumbUpOutline
+import com.maxrave.simpmusic.ui.theme.appLinkColor
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.CommentReplies
 import com.maxrave.simpmusic.viewModel.CommentsStatus
@@ -103,9 +104,6 @@ import simpmusic.composeapp.generated.resources.reply
 import simpmusic.composeapp.generated.resources.replying_to
 import simpmusic.composeapp.generated.resources.retry
 import kotlin.math.roundToInt
-
-// The colour DescriptionView gives links and timestamps; "N replies" and "Show more replies" are links too.
-private val LinkColor = Color(0xFF00B0FF)
 
 /**
  * YouTube Music's comments for the track playing. Opens half way and drags up to full height; the
@@ -343,7 +341,7 @@ private fun CommentsBody(
                             Text(
                                 text = label,
                                 style = typo().labelSmall,
-                                color = LinkColor,
+                                color = appLinkColor(),
                                 modifier = Modifier.padding(top = 8.dp).clickable { viewModel.toggleReplies(comment) },
                             )
                         }
@@ -398,7 +396,7 @@ private fun ColumnScope.Replies(
             Text(
                 text = replies.nextLabel,
                 style = typo().labelSmall,
-                color = LinkColor,
+                color = appLinkColor(),
                 modifier = Modifier.padding(start = 34.dp, top = 8.dp).clickable { viewModel.loadMoreReplies(commentId) },
             )
     }

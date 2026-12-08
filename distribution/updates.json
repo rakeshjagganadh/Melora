@@ -1,0 +1,10 @@
+{
+  "packageName": "org.melora.music",
+  "suggestedVersionCode": 62,
+  "packages": [
+    {
+      "versionName": "2.5.0",
+      "versionCode": 62
+    }
+  ]
+}

@@ -75,6 +75,7 @@ import com.maxrave.simpmusic.ui.icon.SkipNext
 import com.maxrave.simpmusic.ui.icon.SkipPrevious
 import com.maxrave.simpmusic.ui.icon.VolumeOff
 import com.maxrave.simpmusic.ui.icon.VolumeUp
+import com.maxrave.simpmusic.ui.theme.LocalAppColors
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.NowPlayingScreenData
 import com.maxrave.simpmusic.viewModel.UIEvent
@@ -330,7 +331,7 @@ fun MediumMiniLayout(
                                         contentDescription = "Like",
                                         tint =
                                             if (controllerState.isLiked) {
-                                                Color(0xFFFF4081)
+                                                LocalAppColors.current.favorite
                                             } else {
                                                 Color.White.copy(alpha = 0.7f)
                                             },
@@ -639,7 +640,7 @@ fun SquareMiniLayout(
                             contentDescription = "Like",
                             tint =
                                 if (controllerState.isLiked) {
-                                    Color(0xFFFF4081)
+                                    LocalAppColors.current.favorite
                                 } else {
                                     Color.White.copy(alpha = 0.7f)
                                 },
@@ -840,7 +841,7 @@ fun ExpandedMiniLayout(
                                     contentDescription = "Like",
                                     tint =
                                         if (controllerState.isLiked) {
-                                            Color(0xFFFF4081)
+                                            LocalAppColors.current.favorite
                                         } else {
                                             Color.White.copy(alpha = 0.7f)
                                         },

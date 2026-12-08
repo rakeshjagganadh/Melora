@@ -106,6 +106,7 @@ import com.maxrave.simpmusic.ui.icon.Shuffle
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.list.AlbumDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
+import com.maxrave.simpmusic.ui.theme.LocalAppColors
 import com.maxrave.simpmusic.ui.theme.seed
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.AlbumViewModel
@@ -567,7 +568,7 @@ fun AlbumScreen(
                                                                             ) {
                                                                                 Icon(
                                                                                     painter = painterResource(Res.drawable.baseline_downloaded),
-                                                                                    tint = Color(0xFF00A0CB),
+                                                                                    tint = LocalAppColors.current.downloaded,
                                                                                     contentDescription = "",
                                                                                     modifier = Modifier.size(22.dp),
                                                                                 )
@@ -771,7 +772,7 @@ fun AlbumScreen(
                                                                     ) {
                                                                         Icon(
                                                                             painter = painterResource(Res.drawable.baseline_downloaded),
-                                                                            tint = Color(0xFF00A0CB),
+                                                                            tint = LocalAppColors.current.downloaded,
                                                                             contentDescription = "",
                                                                             modifier = Modifier.size(22.dp),
                                                                         )

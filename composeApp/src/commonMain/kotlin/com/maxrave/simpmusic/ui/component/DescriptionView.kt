@@ -33,6 +33,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.ui.theme.appLinkColor
 import com.maxrave.simpmusic.ui.theme.typo
 import org.jetbrains.compose.resources.stringResource
 import simpmusic.composeapp.generated.resources.Res
@@ -83,9 +84,10 @@ fun DescriptionView(
     val urlRegex = Regex("""https?://(?:[^\s()]|\([^\s()]*\))+""")
     val annotatedString = AnnotatedString.Builder()
     var currentIndex = 0
+    val linkColor = appLinkColor()
     val style =
         SpanStyle(
-            color = Color(0xFF00B0FF),
+            color = linkColor,
             fontWeight = FontWeight.Normal,
         )
     val combinedRegex = Regex("${timeRegex.pattern}|${urlRegex.pattern}")

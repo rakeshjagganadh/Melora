@@ -1,12 +1,13 @@
 package com.maxrave.simpmusic.ui.component
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,34 +30,35 @@ fun SimpMusicChartButton(
     onClick: () -> Unit,
 ) {
     val isDark = LocalIsDarkTheme.current
-    // Dark: original warm-black pill (reads as a warm/orange tint on the dark page). Light: a warm
-    // cream-orange pill so it doesn't turn into a hard black slab on the white page.
+    // Compact pill: warm dark surface on dark theme, warm cream on light.
     val containerColor = if (isDark) Color(0xFF1A0F0F) else Color(0xFFFBE6D4)
-    val borderColor = if (isDark) Color(0xFF3D2828) else Color(0xFFEBCBB0)
-    val labelColor = if (isDark) Color(0xFFB8B8B8) else Color(0xFF5C3D2A)
+    val labelColor = if (isDark) Color(0xFFE0E0E0) else Color(0xFF5C3D2A)
     Surface(
-        modifier = modifier,
+        modifier = modifier
+            .size(150.dp, 40.dp)
+            .padding(horizontal = 4.dp),
         onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         color = containerColor,
-        border = BorderStroke(1.dp, borderColor)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             // Sparkles icon
             Text(
                 text = "✨",
-                fontSize = 13.sp,
-                modifier = Modifier.padding(end = 8.dp)
+                fontSize = 14.sp,
+                modifier = Modifier.padding(end = 6.dp)
             )
 
             // Text
             Text(
                 text = stringResource(Res.string.simpmusic_charts),
-                fontSize = 13.sp,
+                fontSize = 14.sp,
                 color = labelColor,
                 fontWeight = FontWeight.Normal
             )

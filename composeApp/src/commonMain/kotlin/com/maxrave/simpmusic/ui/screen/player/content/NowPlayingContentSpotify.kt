@@ -157,6 +157,7 @@ import com.maxrave.simpmusic.ui.icon.Subtitles
 import com.maxrave.simpmusic.ui.icon.SubtitlesOff
 import com.maxrave.simpmusic.ui.icon.ThumbsUpDown
 import com.maxrave.simpmusic.ui.screen.player.content.applemusic.AudioOutputSheetHost
+import com.maxrave.simpmusic.ui.theme.LocalAppColors
 import com.maxrave.simpmusic.ui.theme.blackMoreOverlay
 import com.maxrave.simpmusic.ui.theme.overlay
 import com.maxrave.simpmusic.ui.theme.typo
@@ -1076,9 +1077,9 @@ fun NowPlayingContentSpotify(
                                                 }
                                                 // Where the sound goes: the phone's own outputs and the Cast
                                                 // receivers in one sheet, the same one the Apple Music style opens.
-                                                // Cyan rather than colorScheme.primary: this screen is force-dark whatever
-                                                // the app theme is, so a light-theme primary would sink into the black
-                                                // backdrop. Mirrors the `if (forceDark) Color.Cyan` rule in FullWidthItems.
+                                                // Secondary brand accent: this screen is force-dark whatever the app
+                                                // theme is, so a light-theme primary would sink into the black backdrop.
+                                                // The same token is used by the pinned-row accent in FullWidthItems.
                                                 IconButton(
                                                     modifier =
                                                         Modifier
@@ -1089,7 +1090,7 @@ fun NowPlayingContentSpotify(
                                                 ) {
                                                     Icon(
                                                         imageVector = SimpIcons.Headphones,
-                                                        tint = if (state.castState.isRemote) Color.Cyan else Color.White,
+                                                        tint = if (state.castState.isRemote) LocalAppColors.current.brandSecondary else Color.White,
                                                         contentDescription = stringResource(Res.string.audio_output),
                                                     )
                                                 }
@@ -1106,7 +1107,7 @@ fun NowPlayingContentSpotify(
                                                                 state.castState.deviceName ?: "Cast",
                                                             ),
                                                         style = typo().bodySmall,
-                                                        color = Color.Cyan,
+                                                        color = LocalAppColors.current.brandSecondary,
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis,
                                                     )
@@ -1277,7 +1278,7 @@ fun NowPlayingContentSpotify(
                                                                 text = translatedLineText,
                                                                 alignmentText = lineText,
                                                                 style = typo().bodyMedium,
-                                                                color = Color.Yellow,
+                                                                color = LocalAppColors.current.lyricActive,
                                                                 maxLines = 1,
                                                             )
                                                         }

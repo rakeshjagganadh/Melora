@@ -55,9 +55,9 @@ jobs:
 
       - name: Update environment variables
         env:
-          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
         run:
-          echo $BASE_64_SIGNING_KEY | base64 -d > simpmusic.jks
+          echo $MELORA_SIGNING_KEY | base64 -d > simpmusic.jks
 
       - name: Update build product flavor
         run: |
@@ -66,16 +66,37 @@ jobs:
 
       - name: Build full release APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+      - name: Verify MELORA signing secrets (no upstream fallback)
+        env:
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
+          MELORA_KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          MELORA_KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          MELORA_KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+        run: |
+          for v in MELORA_SIGNING_KEY MELORA_KEYSTORE_PASSWORD MELORA_KEY_ALIAS MELORA_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
+          done
+
         run: ./build_and_sign_apk.sh --release --full
+
+      - name: Generate SHA-256 checksums
+        env:
+          BUILD_DIR: androidApp/build/outputs/apk/release
+        run: |
+          cd "$GITHUB_WORKSPACE/$BUILD_DIR"
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-full-release
-          path: androidApp/build/outputs/apk/release/*.apk
+          path: |
+            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/outputs/apk/release/SHA256SUMS.txt
 
   # SimpMusic for vivo: androidApp under a package vivo's Origin Island follows (vivoAndroidApp),
   # Full build, arm64-v8a only, signed with the same key so the official-build check accepts it.
@@ -117,9 +138,9 @@ jobs:
 
       - name: Update environment variables
         env:
-          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
         run:
-          echo $BASE_64_SIGNING_KEY | base64 -d > simpmusic.jks
+          echo $MELORA_SIGNING_KEY | base64 -d > simpmusic.jks
 
       - name: Update build product flavor
         run: |
@@ -128,16 +149,37 @@ jobs:
 
       - name: Build vivo release APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+      - name: Verify MELORA signing secrets (no upstream fallback)
+        env:
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
+          MELORA_KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          MELORA_KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          MELORA_KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+        run: |
+          for v in MELORA_SIGNING_KEY MELORA_KEYSTORE_PASSWORD MELORA_KEY_ALIAS MELORA_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
+          done
+
         run: ./build_and_sign_apk.sh --release --full --vivo
+
+      - name: Generate SHA-256 checksums
+        env:
+          BUILD_DIR: vivoAndroidApp/build/outputs/apk/release
+        run: |
+          cd "$GITHUB_WORKSPACE/$BUILD_DIR"
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-vivo-release
-          path: vivoAndroidApp/build/outputs/apk/release/*.apk
+          path: |
+            vivoAndroidApp/build/outputs/apk/release/*.apk
+            vivoAndroidApp/build/outputs/apk/release/SHA256SUMS.txt
 
   build-foss-release:
     name: Build foss release version
@@ -159,9 +201,9 @@ jobs:
 
       - name: Update environment variables
         env:
-          BASE_64_SIGNING_KEY: ${{ secrets.BASE_64_SIGNING_KEY }}
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
         run:
-          echo $BASE_64_SIGNING_KEY | base64 -d > simpmusic.jks
+          echo $MELORA_SIGNING_KEY | base64 -d > simpmusic.jks
 
       - name: Update build product flavor
         run: |
@@ -170,16 +212,37 @@ jobs:
 
       - name: Build foss release APK
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+      - name: Verify MELORA signing secrets (no upstream fallback)
+        env:
+          MELORA_SIGNING_KEY: ${{ secrets.MELORA_SIGNING_KEY }}
+          MELORA_KEYSTORE_PASSWORD: ${{ secrets.MELORA_KEYSTORE_PASSWORD }}
+          MELORA_KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
+          MELORA_KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
+        run: |
+          for v in MELORA_SIGNING_KEY MELORA_KEYSTORE_PASSWORD MELORA_KEY_ALIAS MELORA_KEY_PASSWORD; do
+            if [ -z "${!v}" ]; then echo "::error::Missing $v"; exit 1; fi
+          done
+
         run: ./build_and_sign_apk.sh --release --foss
+
+      - name: Generate SHA-256 checksums
+        env:
+          BUILD_DIR: androidApp/build/outputs/apk/release
+        run: |
+          cd "$GITHUB_WORKSPACE/$BUILD_DIR"
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-foss-release
-          path: androidApp/build/outputs/apk/release/*.apk
+          path: |
+            androidApp/build/outputs/apk/release/*.apk
+            androidApp/build/outputs/apk/release/SHA256SUMS.txt
 
   build-desktop-packages:
     name: Build desktop packages (AppImage + Mac zip + Windows msix)
@@ -260,7 +323,7 @@ jobs:
         with:
           command: -Kapp.machines=linux.amd64.glibc make linux-app
           agree_to_license: 1
-          signing_key: ${{ secrets.CONVEYOR_SIGNING_KEY }}
+          signing_key: ${{ secrets.MELORA_CONVEYOR_SIGNING_KEY }}
 
       - name: Wrap Linux app tree → AppImage
         run: ./gradlew :desktopApp:packageConveyorAppImage --no-configuration-cache
@@ -283,7 +346,7 @@ jobs:
         with:
           command: '-Kapp.machines=[mac.amd64,mac.aarch64,windows.amd64] make site'
           agree_to_license: 1
-          signing_key: ${{ secrets.CONVEYOR_SIGNING_KEY }}
+          signing_key: ${{ secrets.MELORA_CONVEYOR_SIGNING_KEY }}
 
       - name: Stage AppImage into output/ for upload
         run: cp desktopApp/build/appimage/conveyor/SimpMusic-*.AppImage output/

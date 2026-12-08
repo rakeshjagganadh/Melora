@@ -11,6 +11,7 @@
         white flash on light-mode devices.
     -->
     <color name="melora_cold_start_background">#FF131313</color>
+<color name="ic_launcher_background">#FF0A0A26</color>
 
     <style name="Theme.Melora" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/melora_cold_start_background</item>

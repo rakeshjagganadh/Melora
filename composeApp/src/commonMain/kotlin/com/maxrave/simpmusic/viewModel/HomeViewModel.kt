@@ -91,13 +91,16 @@ class HomeViewModel(
     val homeBackground: StateFlow<String?> = _homeBackground
 
     init {
-        if (runBlocking { dataStoreManager.cookie.first() }.isEmpty() &&
-            runBlocking {
-                dataStoreManager.shouldShowLogInRequiredAlert.first() == TRUE
-            }
-        ) {
+        val launchCount = runBlocking { dataStoreManager.youtubeLoginDialogLaunchCount.first() }
+        val lastShown = runBlocking { dataStoreManager.youtubeLoginDialogLastShownAt.first() }
+        val cookieEmpty = runBlocking { dataStoreManager.cookie.first() }.isEmpty()
+        val alertEnabled = runBlocking { dataStoreManager.shouldShowLogInRequiredAlert.first() == TRUE }
+        val shouldShow = cookieEmpty && alertEnabled &&
+            (launchCount - lastShown >= 10 || lastShown == 0)
+        if (shouldShow) {
             _showLogInAlert.update { true }
         }
+        runBlocking { dataStoreManager.incrementYoutubeLoginDialogLaunchCount() }
         homeJob = Job()
         viewModelScope.launch {
             regionCodeChart.value = dataStoreManager.chartKey.first()
@@ -177,6 +180,8 @@ class HomeViewModel(
     fun doneShowLogInAlert(neverShowAgain: Boolean = false) {
         viewModelScope.launch {
             _showLogInAlert.update { false }
+            val launchCount = dataStoreManager.youtubeLoginDialogLaunchCount.first()
+            dataStoreManager.setYoutubeLoginDialogLastShownAt(launchCount)
             if (neverShowAgain) {
                 dataStoreManager.setShouldShowLogInRequiredAlert(false)
             }
