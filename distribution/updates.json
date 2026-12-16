@@ -1,10 +1,14 @@
 {
+  "schemaVersion": 2,
+  "packageId": "org.melora.music",
   "packageName": "org.melora.music",
-  "suggestedVersionCode": 62,
+  "channel": "stable",
+  "suggestedVersionCode": 65,
   "packages": [
     {
-      "versionName": "2.5.0",
-      "versionCode": 62
+      "versionName": "2.5.3",
+      "versionCode": 65
     }
-  ]
+  ],
+  "releases": []
 }

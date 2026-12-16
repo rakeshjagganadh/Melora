@@ -1,5 +1,6 @@
 @file:OptIn(ExperimentalKotlinGradlePluginApi::class)
 
+import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.BOOLEAN
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.INT
 import com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING
 import org.gradle.api.file.RelativePath
@@ -845,6 +846,9 @@ buildkonfig {
                 .toInt()
         buildConfigField(STRING, "versionName", versionName)
         buildConfigField(INT, "versionCode", "$versionCode")
+        // Read at first launch to persist the distribution marker. A later build of the other
+        // variant cannot silently change what this installation was first launched as.
+        buildConfigField(BOOLEAN, "isFullBuild", isFullBuild.toString())
 
         if (isFullBuild) {
             try {
