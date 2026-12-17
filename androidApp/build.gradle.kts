@@ -240,6 +240,12 @@ sentry {
 }
 
 if (!isFullBuild) {
+    // FOSS self-updates are blocked by policy, so FOSS builds must not even declare the
+    // install permission. A build-type manifest overlay removes it from the merge.
+    val noInstallPermissionManifest = file("src/foss/AndroidManifest.xml")
+    android.sourceSets.getByName("debug").manifest.srcFile(noInstallPermissionManifest)
+    android.sourceSets.getByName("release").manifest.srcFile(noInstallPermissionManifest)
+
     abstract class CleanSentryMetaTask : DefaultTask() {
         @get:InputFiles
         abstract val assetDirectories: ConfigurableFileCollection
