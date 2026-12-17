@@ -72,6 +72,7 @@ import com.maxrave.domain.utils.toSyncedLyrics
 import com.maxrave.domain.utils.toTrack
 import com.maxrave.logger.LogLevel
 import com.maxrave.logger.Logger
+import com.maxrave.simpmusic.BuildKonfig
 import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.expect.getDownloadFolderPath
 import com.maxrave.simpmusic.expect.isOnUnmeteredNetwork
@@ -300,6 +301,11 @@ class SharedViewModel(
                     VersionManager.getVersionName(),
                 )
             }
+            // Persist the distribution once. An install from before the updater gets the marker
+            // on its first launch of this build; a later variant switch can never overwrite it.
+            dataStoreManager.setUpdateVariantIfUnset(
+                if (BuildKonfig.isFullBuild) "full" else "foss",
+            )
             dataStoreManager.openApp()
             val timeLineJob =
                 launch {
