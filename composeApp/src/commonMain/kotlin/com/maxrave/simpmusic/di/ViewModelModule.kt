@@ -28,6 +28,7 @@ import com.maxrave.simpmusic.viewModel.PodcastViewModel
 import com.maxrave.simpmusic.viewModel.SearchViewModel
 import com.maxrave.simpmusic.viewModel.AutoEqViewModel
 import com.maxrave.simpmusic.viewModel.SettingsViewModel
+import com.maxrave.simpmusic.viewModel.UpdateCenterViewModel
 import com.maxrave.simpmusic.viewModel.SharedViewModel
 import com.maxrave.simpmusic.viewModel.SongSelectionViewModel
 import com.maxrave.simpmusic.viewModel.TasteViewModel
@@ -130,6 +131,13 @@ val viewModelModule =
                 get(),
                 get(),
                 get(),
+                get(),
+                get(),
+                get(),
+            )
+        }
+        viewModel {
+            UpdateCenterViewModel(
                 get(),
                 get(),
                 get(),

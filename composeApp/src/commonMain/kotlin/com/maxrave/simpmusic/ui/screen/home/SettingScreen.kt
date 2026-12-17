@@ -129,6 +129,7 @@ import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.LoadingDialog
 import com.maxrave.simpmusic.ui.component.RippleIconButton
 import com.maxrave.simpmusic.ui.component.SettingGroup
+import com.maxrave.simpmusic.ui.component.UpdateCenterEntry
 import com.maxrave.simpmusic.ui.component.SettingItem
 import com.maxrave.simpmusic.ui.icon.ArrowBackIosNew
 import com.maxrave.simpmusic.ui.icon.Close
@@ -205,6 +206,7 @@ import simpmusic.composeapp.generated.resources.auto_backup
 import simpmusic.composeapp.generated.resources.auto_backup_description
 import simpmusic.composeapp.generated.resources.auto_check_for_update
 import simpmusic.composeapp.generated.resources.auto_check_for_update_description
+import simpmusic.composeapp.generated.resources.update_centre
 import simpmusic.composeapp.generated.resources.auto_download_liked_songs
 import simpmusic.composeapp.generated.resources.auto_download_liked_songs_description
 import simpmusic.composeapp.generated.resources.backup
@@ -687,6 +689,9 @@ fun SettingScreen(
                             ),
                         onClick = { showLoginSyncDialog = true },
                     )
+                }
+                SettingGroup(title = stringResource(Res.string.update_centre)) {
+                    UpdateCenterEntry()
                 }
                 SettingGroup(title = stringResource(Res.string.user_interface)) {
                     val themeModeLabels =
