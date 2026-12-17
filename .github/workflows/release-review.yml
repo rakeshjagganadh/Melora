@@ -1,0 +1,385 @@
+name: Release Review (candidate validation)
+
+# Validates one exact Prepare candidate and its APK artifacts. Never publishes,
+# never creates a GitHub Release, and never pushes. A successful run uploads a
+# review-identity.json bound to the Prepare run, candidate manifest digest,
+# tag/version and artifact set; Publish re-verifies that binding.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'distribution/updates.json'
+      - 'distribution/signing.json'
+      - 'changelogs/**'
+      - 'scripts/release/**'
+      - '.github/workflows/release-*.yml'
+  workflow_dispatch:
+    inputs:
+      prepare_run_id:
+        description: 'Run ID of the release-prepare workflow'
+        required: true
+      metadata_pr_number:
+        description: 'Optional candidate metadata PR number this review is bound to'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  review-candidate:
+    name: Validate release candidate
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.event.pull_request.head.ref || '', 'release/metadata-') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout candidate source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          submodules: recursive
+
+      - name: Resolve candidate and Prepare run ID
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PREPARE_RUN_ID_INPUT: ${{ inputs.prepare_run_id }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+
+          def out(key, value):
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+                  fh.write(f'{key}={value}\n')
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          event = os.environ.get('EVENT_NAME', '')
+          if event == 'pull_request':
+              manifest = json.loads(Path('distribution/updates.json').read_text(encoding='utf-8'))
+              releases = manifest.get('releases') or []
+              if not releases:
+                  fail('No release entry in candidate PR manifest')
+              target = max(releases, key=lambda r: r.get('versionCode', 0))
+              match = re.search(r'MELORA_CANDIDATE_JSON_START\s*(\{.*?\})\s*MELORA_CANDIDATE_JSON_END', os.environ.get('PR_BODY', ''), re.S)
+              if not match:
+                  fail('Candidate PR body is missing the MELORA_CANDIDATE_JSON block')
+              try:
+                  block = json.loads(match.group(1))
+              except json.JSONDecodeError:
+                  fail('Candidate PR body block is not valid JSON')
+              if block.get('tag') != target.get('tag') or block.get('version_name') != target.get('versionName') or block.get('version_code') != target.get('versionCode'):
+                  fail('Candidate PR body block does not match the PR manifest target')
+              out('prepare_run_id', str(block.get('prepare_run_id', '')))
+              out('version_name', target.get('versionName', ''))
+              out('version_code', target.get('versionCode', ''))
+              out('tag', target.get('tag', ''))
+              out('body_candidate_manifest_sha256', block.get('candidate_manifest_sha256', ''))
+              out('pull_request_number', os.environ.get('PR_NUMBER', ''))
+              out('pull_request_head_sha', os.environ.get('PR_HEAD_SHA', ''))
+              out('base_sha', os.environ.get('PR_BASE_SHA', ''))
+          elif event == 'workflow_dispatch':
+              out('prepare_run_id', os.environ.get('PREPARE_RUN_ID_INPUT', ''))
+              out('version_name', '')
+              out('version_code', '')
+              out('tag', '')
+              out('body_candidate_manifest_sha256', '')
+              out('pull_request_number', '')
+              out('pull_request_head_sha', '')
+              out('base_sha', '')
+          else:
+              fail(f'Unsupported event {event}')
+          PY
+
+      - name: Verify Prepare run via GitHub API
+        id: prepare_run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREPARE_RUN_ID: ${{ steps.resolve.outputs.prepare_run_id }}
+        run: |
+          set -euo pipefail
+          test -n "$PREPARE_RUN_ID" || { echo '::error::Missing Prepare run ID'; exit 1; }
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PREPARE_RUN_ID}" > prepare-run.json
+          PREPARE_RUN_ID="$PREPARE_RUN_ID" python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          data = json.loads(Path('prepare-run.json').read_text(encoding='utf-8'))
+          try:
+              requested = int(os.environ['PREPARE_RUN_ID'])
+          except ValueError:
+              fail('Prepare run ID must be numeric')
+          if data.get('id') != requested:
+              fail('Prepare run API response ID mismatch')
+          if (data.get('repository') or {}).get('full_name') != os.environ['GITHUB_REPOSITORY']:
+              fail('Prepare run belongs to a different repository')
+          if data.get('path') != '.github/workflows/release-prepare.yml':
+              fail('Referenced run is not Release Prepare')
+          if data.get('status') != 'completed' or data.get('conclusion') != 'success':
+              fail('Prepare run is not successfully completed')
+          if data.get('event') != 'workflow_dispatch':
+              fail('Prepare run was not a workflow_dispatch run')
+          if data.get('head_branch') != 'main':
+              fail('Prepare run must come from main')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+              fh.write(f"head_sha={data.get('head_sha','')}\n")
+              fh.write(f"head_branch={data.get('head_branch','')}\n")
+          PY
+
+      - name: Download prepared candidate
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-candidate
+          path: release-candidate
+          run-id: ${{ steps.resolve.outputs.prepare_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify candidate identity and manifest binding
+        id: candidate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PREPARE_RUN_ID: ${{ steps.resolve.outputs.prepare_run_id }}
+          PREPARE_HEAD_SHA: ${{ steps.prepare_run.outputs.head_sha }}
+          PREPARE_HEAD_BRANCH: ${{ steps.prepare_run.outputs.head_branch }}
+          BODY_SHA: ${{ steps.resolve.outputs.body_candidate_manifest_sha256 }}
+          METADATA_PR_NUMBER_INPUT: ${{ inputs.metadata_pr_number }}
+          RESOLVE_VERSION_NAME: ${{ steps.resolve.outputs.version_name }}
+          RESOLVE_VERSION_CODE: ${{ steps.resolve.outputs.version_code }}
+          RESOLVE_TAG: ${{ steps.resolve.outputs.tag }}
+          RESOLVE_PULL_REQUEST_NUMBER: ${{ steps.resolve.outputs.pull_request_number }}
+          RESOLVE_PULL_REQUEST_HEAD_SHA: ${{ steps.resolve.outputs.pull_request_head_sha }}
+        run: |
+          PREPARE_RUN_ID="$PREPARE_RUN_ID" python3 - <<'PY'
+          import hashlib, json, os, subprocess, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          def sha(path):
+              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+          def out(key, value):
+              with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+                  fh.write(f'{key}={value}\n')
+
+          identity_path = Path('release-candidate/candidate-identity.json')
+          if not identity_path.is_file():
+              fail('Candidate artifact is missing candidate-identity.json')
+          identity = json.loads(identity_path.read_text(encoding='utf-8'))
+          manifest_path = Path('release-candidate/updates.json')
+          if not manifest_path.is_file():
+              fail('Candidate artifact is missing updates.json')
+          manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+          manifest_sha = sha(manifest_path)
+          try:
+              requested = int(os.environ['PREPARE_RUN_ID'])
+          except ValueError:
+              fail('Prepare run ID must be numeric')
+          if identity.get('schema') != 1 or identity.get('candidate_type') != 'melora-release-candidate':
+              fail('Candidate identity schema/type mismatch')
+          if identity.get('repository') != os.environ['GITHUB_REPOSITORY']:
+              fail('Candidate identity repository mismatch')
+          if identity.get('prepare_workflow') != '.github/workflows/release-prepare.yml':
+              fail('Candidate identity workflow mismatch')
+          if identity.get('prepare_run_id') != requested:
+              fail('Candidate identity Prepare run ID mismatch')
+          if identity.get('prepare_head_sha') != os.environ.get('PREPARE_HEAD_SHA'):
+              fail('Candidate identity Prepare head SHA mismatch')
+          if identity.get('prepare_head_branch') != os.environ.get('PREPARE_HEAD_BRANCH'):
+              fail('Candidate identity Prepare head branch mismatch')
+          if identity.get('candidate_manifest_sha256') != manifest_sha:
+              fail('Candidate manifest digest mismatch')
+          releases = manifest.get('releases') or []
+          if not releases:
+              fail('Candidate manifest has no releases')
+          target = max(releases, key=lambda r: r.get('versionCode', 0))
+          if identity.get('tag') != target.get('tag') or identity.get('version_name') != target.get('versionName') or identity.get('version_code') != target.get('versionCode'):
+              fail('Candidate identity does not match candidate manifest target')
+          if identity.get('package_id') != manifest.get('packageId') or identity.get('channel') != manifest.get('channel'):
+              fail('Candidate identity package/channel mismatch')
+          if identity.get('artifacts') != target.get('artifacts'):
+              fail('Candidate identity artifacts do not match candidate manifest')
+
+          sums_path = Path('release-candidate/SHA256SUMS.txt')
+          if not sums_path.is_file():
+              fail('Candidate artifact is missing SHA256SUMS.txt')
+          sums = {}
+          for line in sums_path.read_text(encoding='utf-8').splitlines():
+              parts = line.split()
+              if len(parts) >= 2:
+                  sums[parts[-1].lstrip('*')] = parts[0]
+          for artifact in target.get('artifacts', []):
+              if sums.get(artifact.get('fileName')) != artifact.get('sha256'):
+                  fail(f"SHA256SUMS mismatch for {artifact.get('fileName')}")
+
+          pull_request_number = ''
+          pull_request_head_sha = ''
+          if os.environ.get('EVENT_NAME') == 'pull_request':
+              if os.environ.get('BODY_SHA') != manifest_sha:
+                  fail('PR body candidate digest does not match candidate artifact')
+              if sha(Path('distribution/updates.json')) != manifest_sha:
+                  fail('PR head manifest does not match candidate artifact manifest')
+              pull_request_number = os.environ.get('RESOLVE_PULL_REQUEST_NUMBER', '')
+              pull_request_head_sha = os.environ.get('RESOLVE_PULL_REQUEST_HEAD_SHA', '')
+          else:
+              pr_number = (os.environ.get('METADATA_PR_NUMBER_INPUT') or '').strip()
+              if pr_number:
+                  try:
+                      pr_number_int = int(pr_number)
+                  except ValueError:
+                      fail('metadata_pr_number must be numeric')
+                  result = subprocess.run(
+                      ['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/pulls/{pr_number_int}"],
+                      check=False, capture_output=True, text=True)
+                  if result.returncode != 0:
+                      fail('Could not read bound metadata PR via GitHub API')
+                  pr = json.loads(result.stdout)
+                  if pr.get('state') != 'open':
+                      fail('Bound metadata PR is not open')
+                  if (pr.get('head') or {}).get('repo', {}).get('full_name') != os.environ['GITHUB_REPOSITORY']:
+                      fail('Bound metadata PR head is from a different repository')
+                  if (pr.get('head') or {}).get('ref') != f"release/metadata-{target.get('tag')}":
+                      fail('Bound metadata PR head branch mismatch')
+                  pull_request_number = str(pr_number_int)
+                  pull_request_head_sha = (pr.get('head') or {}).get('sha', '')
+
+          if os.environ.get('RESOLVE_TAG') and os.environ.get('RESOLVE_TAG') != target.get('tag'):
+              fail('Resolved PR tag does not match candidate target')
+
+          out('version_name', target.get('versionName', ''))
+          out('version_code', target.get('versionCode', ''))
+          out('tag', target.get('tag', ''))
+          out('candidate_manifest_sha256', manifest_sha)
+          out('pull_request_number', pull_request_number)
+          out('pull_request_head_sha', pull_request_head_sha)
+          PY
+
+      - name: Verify every APK badging and signer
+        env:
+          VERSION_NAME: ${{ steps.candidate.outputs.version_name }}
+          VERSION_CODE: ${{ steps.candidate.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          : > signer-certificates.txt
+          found=0
+          for apk in release-candidate/Melora-full-*-release.apk; do
+            found=1
+            name="$(basename "$apk")"
+            abi="${name#Melora-full-}"; abi="${abi%-release.apk}"
+            cert="$("$BT/apksigner" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            test -n "$cert" || { echo "::error::No signer certificate for $name"; exit 1; }
+            echo "$cert" >> signer-certificates.txt
+            BADGE="$("$BT/aapt" dump badging "$apk" | head -1)"
+            PKG="$(printf '%s' "$BADGE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")"
+            VNAME="$(printf '%s' "$BADGE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+            VCODE="$(printf '%s' "$BADGE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
+            test "$PKG" = 'org.melora.music' || { echo "::error::Unexpected package ID in $name"; exit 1; }
+            test "$VNAME" = "$VERSION_NAME" || { echo "::error::versionName mismatch in $name"; exit 1; }
+            test "$VCODE" = "$VERSION_CODE" || { echo "::error::versionCode mismatch in $name"; exit 1; }
+            if [ "$abi" != "universal" ]; then
+              "$BT/aapt" dump badging "$apk" | grep -Fq "'$abi'" || { echo "::error::ABI $abi not declared by $name"; exit 1; }
+            fi
+          done
+          test "$found" = "1" || { echo '::error::No candidate APKs found'; exit 1; }
+
+      - name: Validate candidate manifest and APK bytes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ steps.resolve.outputs.base_sha }}
+          VERSION_NAME: ${{ steps.candidate.outputs.version_name }}
+          VERSION_CODE: ${{ steps.candidate.outputs.version_code }}
+          TAG: ${{ steps.candidate.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p review-report
+          SIGNING=distribution/signing.json
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            test -n "$BASE_SHA" || { echo '::error::Missing PR base SHA for trust manifest'; exit 1; }
+            gh api "repos/${GITHUB_REPOSITORY}/contents/distribution/signing.json?ref=${BASE_SHA}" --jq .content | base64 -d > review-signing.json
+            SIGNING=review-signing.json
+          fi
+          CERT_ARGS=()
+          while read -r cert; do
+            test -n "$cert" && CERT_ARGS+=(--apk-cert "$cert")
+          done < signer-certificates.txt
+          test "${#CERT_ARGS[@]}" -gt 0 || { echo '::error::No APK signer certificates collected'; exit 1; }
+          python3 scripts/release/validate_release_candidate.py validate \
+            --manifest release-candidate/updates.json \
+            --signing "$SIGNING" \
+            --artifacts-dir release-candidate \
+            --repo-root . \
+            --version-name "$VERSION_NAME" \
+            --version-code "$VERSION_CODE" \
+            --tag "$TAG" \
+            "${CERT_ARGS[@]}" \
+            --out-report review-report/REVIEW.txt
+
+      - name: Write bound review identity
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PREPARE_RUN_ID: ${{ steps.resolve.outputs.prepare_run_id }}
+          PREPARE_HEAD_SHA: ${{ steps.prepare_run.outputs.head_sha }}
+          PREPARE_HEAD_BRANCH: ${{ steps.prepare_run.outputs.head_branch }}
+          VERSION_NAME: ${{ steps.candidate.outputs.version_name }}
+          VERSION_CODE: ${{ steps.candidate.outputs.version_code }}
+          TAG: ${{ steps.candidate.outputs.tag }}
+          CANDIDATE_MANIFEST_SHA256: ${{ steps.candidate.outputs.candidate_manifest_sha256 }}
+          PULL_REQUEST_NUMBER: ${{ steps.candidate.outputs.pull_request_number }}
+          PULL_REQUEST_HEAD_SHA: ${{ steps.candidate.outputs.pull_request_head_sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          candidate = json.loads(Path('release-candidate/candidate-identity.json').read_text(encoding='utf-8'))
+          pr_number = os.environ.get('PULL_REQUEST_NUMBER') or ''
+          identity = {
+              'schema': 1,
+              'review_type': 'melora-release-review',
+              'repository': os.environ['GITHUB_REPOSITORY'],
+              'review_workflow': '.github/workflows/release-review.yml',
+              'review_run_id': int(os.environ['GITHUB_RUN_ID']),
+              'review_run_attempt': int(os.environ['GITHUB_RUN_ATTEMPT']),
+              'review_event': os.environ.get('EVENT_NAME', ''),
+              'result': 'success',
+              'prepare_run_id': int(os.environ['PREPARE_RUN_ID']),
+              'prepare_head_branch': os.environ.get('PREPARE_HEAD_BRANCH', ''),
+              'prepare_head_sha': os.environ.get('PREPARE_HEAD_SHA', ''),
+              'candidate_manifest_sha256': os.environ.get('CANDIDATE_MANIFEST_SHA256', ''),
+              'tag': os.environ.get('TAG', ''),
+              'version_name': os.environ.get('VERSION_NAME', ''),
+              'version_code': int(os.environ.get('VERSION_CODE') or 0),
+              'package_id': candidate.get('package_id'),
+              'channel': candidate.get('channel'),
+              'artifacts': candidate.get('artifacts'),
+              'pull_request_number': int(pr_number) if pr_number else None,
+              'pull_request_head_sha': os.environ.get('PULL_REQUEST_HEAD_SHA') or None,
+          }
+          Path('review-report/review-identity.json').write_text(json.dumps(identity, indent=2) + '\n', encoding='utf-8')
+          PY
+
+      - name: Upload review report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-review-report
+          path: review-report/
+          if-no-files-found: ignore
+          retention-days: 30

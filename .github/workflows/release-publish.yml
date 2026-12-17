@@ -1,0 +1,515 @@
+name: Release Publish (merged-metadata gated)
+
+# Manual only, after the candidate metadata PR has been merged. Verifies the
+# exact Prepare run, successful bound Review run, merged PR and candidate
+# artifacts, then creates a draft GitHub Release, verifies its assets, and only
+# then publishes it. Requires the melora-release GitHub Environment in addition
+# to the successful Review and merged-metadata checks below.
+on:
+  workflow_dispatch:
+    inputs:
+      prepare_run_id:
+        description: 'Successful main-branch release-prepare run ID for this candidate'
+        required: true
+      review_run_id:
+        description: 'Successful release-review run ID bound to this candidate'
+        required: true
+      metadata_pr_number:
+        description: 'Merged candidate metadata PR number'
+        required: true
+      tag:
+        description: 'Approved release tag (e.g. v2.6.0)'
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: read
+  actions: read
+
+jobs:
+  publish:
+    name: Publish approved MELORA release
+    runs-on: ubuntu-latest
+    environment: melora-release
+    steps:
+      - name: Verify merged metadata PR via GitHub API
+        id: metadata_pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          METADATA_PR_NUMBER: ${{ inputs.metadata_pr_number }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${METADATA_PR_NUMBER}" > metadata-pr.json
+          METADATA_PR_NUMBER="$METADATA_PR_NUMBER" TAG="$TAG" python3 - <<'PY'
+          import json, os, re, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          try:
+              number = int(os.environ['METADATA_PR_NUMBER'])
+          except ValueError:
+              fail('metadata_pr_number must be numeric')
+          pr = json.loads(Path('metadata-pr.json').read_text(encoding='utf-8'))
+          if pr.get('number') != number:
+              fail('Metadata PR number mismatch')
+          if pr.get('state') != 'closed' or not pr.get('merged') or not pr.get('merged_at'):
+              fail('Metadata PR is not merged')
+          if (pr.get('base') or {}).get('ref') != 'main':
+              fail('Metadata PR base is not main')
+          if ((pr.get('base') or {}).get('repo') or {}).get('full_name') != os.environ['GITHUB_REPOSITORY']:
+              fail('Metadata PR base repository mismatch')
+          if ((pr.get('head') or {}).get('repo') or {}).get('full_name') != os.environ['GITHUB_REPOSITORY']:
+              fail('Metadata PR head repository mismatch')
+          if (pr.get('head') or {}).get('ref') != f"release/metadata-{os.environ['TAG']}":
+              fail('Metadata PR head branch mismatch')
+          if not pr.get('merge_commit_sha'):
+              fail('Metadata PR has no merge commit')
+          body = pr.get('body') or ''
+          match = re.search(r'MELORA_CANDIDATE_JSON_START\s*(\{.*?\})\s*MELORA_CANDIDATE_JSON_END', body, re.S)
+          if not match:
+              fail('Merged metadata PR body is missing the candidate block')
+          try:
+              block = json.loads(match.group(1))
+          except json.JSONDecodeError:
+              fail('Merged metadata PR candidate block is not valid JSON')
+          if block.get('tag') != os.environ['TAG']:
+              fail('Merged metadata PR candidate tag mismatch')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+              fh.write(f"merge_commit_sha={pr['merge_commit_sha']}\n")
+              fh.write(f"head_sha={(pr.get('head') or {}).get('sha','')}\n")
+              fh.write(f"body_prepare_run_id={block.get('prepare_run_id','')}\n")
+              fh.write(f"body_candidate_manifest_sha256={block.get('candidate_manifest_sha256','')}\n")
+          PY
+
+      - name: Verify Prepare run via GitHub API
+        id: prepare_run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${PREPARE_RUN_ID}" > prepare-run.json
+          PREPARE_RUN_ID="$PREPARE_RUN_ID" python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          data = json.loads(Path('prepare-run.json').read_text(encoding='utf-8'))
+          try:
+              requested = int(os.environ['PREPARE_RUN_ID'])
+          except ValueError:
+              fail('prepare_run_id must be numeric')
+          if data.get('id') != requested:
+              fail('Prepare run API response ID mismatch')
+          if (data.get('repository') or {}).get('full_name') != os.environ['GITHUB_REPOSITORY']:
+              fail('Prepare run belongs to a different repository')
+          if data.get('path') != '.github/workflows/release-prepare.yml':
+              fail('Referenced run is not Release Prepare')
+          if data.get('status') != 'completed' or data.get('conclusion') != 'success':
+              fail('Prepare run is not successfully completed')
+          if data.get('event') != 'workflow_dispatch':
+              fail('Prepare run was not a workflow_dispatch run')
+          if data.get('head_branch') != 'main':
+              fail('Prepare run must come from main')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+              fh.write(f"head_sha={data.get('head_sha','')}\n")
+              fh.write(f"head_branch={data.get('head_branch','')}\n")
+          PY
+
+      - name: Verify Review run via GitHub API
+        id: review_run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REVIEW_RUN_ID: ${{ inputs.review_run_id }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${REVIEW_RUN_ID}" > review-run.json
+          REVIEW_RUN_ID="$REVIEW_RUN_ID" python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          data = json.loads(Path('review-run.json').read_text(encoding='utf-8'))
+          try:
+              requested = int(os.environ['REVIEW_RUN_ID'])
+          except ValueError:
+              fail('review_run_id must be numeric')
+          if data.get('id') != requested:
+              fail('Review run API response ID mismatch')
+          if (data.get('repository') or {}).get('full_name') != os.environ['GITHUB_REPOSITORY']:
+              fail('Review run belongs to a different repository')
+          if data.get('path') != '.github/workflows/release-review.yml':
+              fail('Referenced run is not Release Review')
+          if data.get('status') != 'completed' or data.get('conclusion') != 'success':
+              fail('Review run is not successfully completed')
+          if data.get('event') not in ('pull_request', 'workflow_dispatch'):
+              fail('Review run has an unexpected event')
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+              fh.write(f"event={data.get('event','')}\n")
+              fh.write(f"head_sha={data.get('head_sha','')}\n")
+              fh.write(f"head_branch={data.get('head_branch','')}\n")
+          PY
+
+      - name: Checkout merged metadata commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ steps.metadata_pr.outputs.merge_commit_sha }}
+          submodules: recursive
+
+      - name: Download Prepare candidate artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-candidate
+          path: release-candidate
+          run-id: ${{ inputs.prepare_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Download Review report artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: release-review-report
+          path: review-report
+          run-id: ${{ inputs.review_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify candidate, review and merged metadata binding
+        id: verified
+        env:
+          TAG: ${{ inputs.tag }}
+          PREPARE_RUN_ID: ${{ inputs.prepare_run_id }}
+          REVIEW_RUN_ID: ${{ inputs.review_run_id }}
+          METADATA_PR_NUMBER: ${{ inputs.metadata_pr_number }}
+          PREPARE_HEAD_SHA: ${{ steps.prepare_run.outputs.head_sha }}
+          PREPARE_HEAD_BRANCH: ${{ steps.prepare_run.outputs.head_branch }}
+          REVIEW_EVENT: ${{ steps.review_run.outputs.event }}
+          MERGE_COMMIT_SHA: ${{ steps.metadata_pr.outputs.merge_commit_sha }}
+          PR_HEAD_SHA: ${{ steps.metadata_pr.outputs.head_sha }}
+          BODY_PREPARE_RUN_ID: ${{ steps.metadata_pr.outputs.body_prepare_run_id }}
+          BODY_CANDIDATE_MANIFEST_SHA256: ${{ steps.metadata_pr.outputs.body_candidate_manifest_sha256 }}
+        run: |
+          PREPARE_RUN_ID="$PREPARE_RUN_ID" REVIEW_RUN_ID="$REVIEW_RUN_ID" METADATA_PR_NUMBER="$METADATA_PR_NUMBER" python3 - <<'PY'
+          import hashlib, json, os, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          def load(path, label):
+              if not Path(path).is_file():
+                  fail(f'Missing {label}: {path}')
+              return json.loads(Path(path).read_text(encoding='utf-8'))
+
+          def sha(path):
+              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+          def as_int(value, label):
+              try:
+                  return int(value)
+              except (TypeError, ValueError):
+                  fail(f'{label} must be numeric')
+
+          tag = os.environ['TAG']
+          prepare_run_id = as_int(os.environ.get('PREPARE_RUN_ID'), 'prepare_run_id')
+          review_run_id = as_int(os.environ.get('REVIEW_RUN_ID'), 'review_run_id')
+          metadata_pr_number = as_int(os.environ.get('METADATA_PR_NUMBER'), 'metadata_pr_number')
+          body_prepare_run_id = as_int(os.environ.get('BODY_PREPARE_RUN_ID'), 'merged PR candidate prepare_run_id')
+
+          merged_path = Path('distribution/updates.json')
+          merged_sha = sha(merged_path)
+          if os.environ.get('BODY_CANDIDATE_MANIFEST_SHA256') != merged_sha:
+              fail('Merged PR body candidate digest does not match merged distribution/updates.json')
+          if body_prepare_run_id != prepare_run_id:
+              fail('Merged PR body Prepare run ID does not match input')
+
+          candidate_identity = load('release-candidate/candidate-identity.json', 'candidate identity')
+          candidate_manifest_path = Path('release-candidate/updates.json')
+          if not candidate_manifest_path.is_file():
+              fail('Candidate artifact is missing updates.json')
+          if sha(candidate_manifest_path) != merged_sha:
+              fail('Candidate artifact manifest does not match merged metadata')
+          if candidate_identity.get('candidate_manifest_sha256') != merged_sha:
+              fail('Candidate identity digest does not match merged metadata')
+          if candidate_identity.get('prepare_run_id') != prepare_run_id:
+              fail('Candidate identity Prepare run mismatch')
+          if candidate_identity.get('prepare_head_sha') != os.environ.get('PREPARE_HEAD_SHA'):
+              fail('Candidate identity Prepare head SHA mismatch')
+          if candidate_identity.get('prepare_head_branch') != os.environ.get('PREPARE_HEAD_BRANCH'):
+              fail('Candidate identity Prepare head branch mismatch')
+
+          merged = load(merged_path, 'merged manifest')
+          targets = [r for r in merged.get('releases', []) if isinstance(r, dict) and r.get('tag') == tag]
+          if len(targets) != 1:
+              fail('Merged manifest must contain exactly one release for the tag')
+          target = targets[0]
+          if candidate_identity.get('tag') != tag or candidate_identity.get('version_name') != target.get('versionName') or candidate_identity.get('version_code') != target.get('versionCode'):
+              fail('Candidate identity does not match merged target release')
+          if candidate_identity.get('package_id') != merged.get('packageId') or candidate_identity.get('channel') != merged.get('channel'):
+              fail('Candidate identity package/channel mismatch')
+          if candidate_identity.get('artifacts') != target.get('artifacts'):
+              fail('Candidate identity artifacts do not match merged target')
+
+          sums = {}
+          sums_path = Path('release-candidate/SHA256SUMS.txt')
+          if not sums_path.is_file():
+              fail('Candidate artifact is missing SHA256SUMS.txt')
+          for line in sums_path.read_text(encoding='utf-8').splitlines():
+              parts = line.split()
+              if len(parts) >= 2:
+                  sums[parts[-1].lstrip('*')] = parts[0]
+          for artifact in target.get('artifacts', []):
+              if sums.get(artifact.get('fileName')) != artifact.get('sha256'):
+                  fail(f"SHA256SUMS mismatch for {artifact.get('fileName')}")
+
+          review = load('review-report/review-identity.json', 'review identity')
+          if review.get('schema') != 1 or review.get('review_type') != 'melora-release-review':
+              fail('Review identity schema/type mismatch')
+          if review.get('repository') != os.environ['GITHUB_REPOSITORY']:
+              fail('Review identity repository mismatch')
+          if review.get('review_workflow') != '.github/workflows/release-review.yml':
+              fail('Review identity workflow mismatch')
+          if review.get('review_run_id') != review_run_id:
+              fail('Review identity run ID mismatch')
+          if review.get('result') != 'success':
+              fail('Review identity result is not success')
+          if review.get('prepare_run_id') != prepare_run_id:
+              fail('Review identity Prepare run mismatch')
+          if review.get('prepare_head_sha') != os.environ.get('PREPARE_HEAD_SHA'):
+              fail('Review identity Prepare head SHA mismatch')
+          if review.get('prepare_head_branch') != os.environ.get('PREPARE_HEAD_BRANCH'):
+              fail('Review identity Prepare head branch mismatch')
+          if review.get('candidate_manifest_sha256') != merged_sha:
+              fail('Review identity candidate digest does not match merged metadata')
+          if review.get('tag') != tag or review.get('version_name') != target.get('versionName') or review.get('version_code') != target.get('versionCode'):
+              fail('Review identity target mismatch')
+          if review.get('package_id') != merged.get('packageId') or review.get('channel') != merged.get('channel'):
+              fail('Review identity package/channel mismatch')
+          if review.get('artifacts') != target.get('artifacts'):
+              fail('Review identity artifacts do not match merged target')
+          if os.environ.get('REVIEW_EVENT') == 'pull_request' and review.get('pull_request_number') is None:
+              fail('Pull-request Review run must be bound to a metadata PR')
+          if review.get('pull_request_number') is not None:
+              if review.get('pull_request_number') != metadata_pr_number:
+                  fail('Review identity metadata PR number mismatch')
+              if review.get('pull_request_head_sha') != os.environ.get('PR_HEAD_SHA'):
+                  fail('Review identity PR head SHA mismatch')
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as fh:
+              fh.write(f"version_name={target.get('versionName','')}\n")
+              fh.write(f"version_code={target.get('versionCode','')}\n")
+              fh.write(f"candidate_manifest_sha256={merged_sha}\n")
+          PY
+
+      - name: Verify every APK badging and signer
+        env:
+          VERSION_NAME: ${{ steps.verified.outputs.version_name }}
+          VERSION_CODE: ${{ steps.verified.outputs.version_code }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          : > signer-certificates.txt
+          found=0
+          for apk in release-candidate/Melora-full-*-release.apk; do
+            found=1
+            name="$(basename "$apk")"
+            abi="${name#Melora-full-}"; abi="${abi%-release.apk}"
+            cert="$("$BT/apksigner" verify --print-certs "$apk" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            test -n "$cert" || { echo "::error::No signer certificate for $name"; exit 1; }
+            echo "$cert" >> signer-certificates.txt
+            BADGE="$("$BT/aapt" dump badging "$apk" | head -1)"
+            PKG="$(printf '%s' "$BADGE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")"
+            VNAME="$(printf '%s' "$BADGE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
+            VCODE="$(printf '%s' "$BADGE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
+            test "$PKG" = 'org.melora.music' || { echo "::error::Unexpected package ID in $name"; exit 1; }
+            test "$VNAME" = "$VERSION_NAME" || { echo "::error::versionName mismatch in $name"; exit 1; }
+            test "$VCODE" = "$VERSION_CODE" || { echo "::error::versionCode mismatch in $name"; exit 1; }
+            if [ "$abi" != "universal" ]; then
+              "$BT/aapt" dump badging "$apk" | grep -Fq "'$abi'" || { echo "::error::ABI $abi not declared by $name"; exit 1; }
+            fi
+          done
+          test "$found" = "1" || { echo '::error::No candidate APKs found'; exit 1; }
+          "$BT/aapt" list release-candidate/Melora-full-universal-release.apk | grep -q 'assets/sentry-debug-meta.properties' || { echo '::error::Full distribution marker missing'; exit 1; }
+
+      - name: Validate merged manifest and APK bytes
+        env:
+          VERSION_NAME: ${{ steps.verified.outputs.version_name }}
+          VERSION_CODE: ${{ steps.verified.outputs.version_code }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          CERT_ARGS=()
+          while read -r cert; do
+            test -n "$cert" && CERT_ARGS+=(--apk-cert "$cert")
+          done < signer-certificates.txt
+          test "${#CERT_ARGS[@]}" -gt 0 || { echo '::error::No APK signer certificates collected'; exit 1; }
+          python3 scripts/release/validate_release_candidate.py validate \
+            --manifest distribution/updates.json \
+            --signing distribution/signing.json \
+            --artifacts-dir release-candidate \
+            --repo-root . \
+            --version-name "$VERSION_NAME" \
+            --version-code "$VERSION_CODE" \
+            --tag "$TAG" \
+            "${CERT_ARGS[@]}" \
+            --out-report publish-validation.txt
+
+      - name: Ensure tag and release do not already exist
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          MERGE_COMMIT_SHA: ${{ steps.metadata_pr.outputs.merge_commit_sha }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo '::error::GitHub Release already exists for tag'; exit 1
+          fi
+          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${TAG}" > tag-ref.json 2>/dev/null; then
+            RESOLVED="$(MERGE_COMMIT_SHA="$MERGE_COMMIT_SHA" python3 - <<'PY'
+          import json, os, subprocess, sys
+          from pathlib import Path
+          ref = json.loads(Path('tag-ref.json').read_text(encoding='utf-8'))
+          obj = ref.get('object') or {}
+          sha = obj.get('sha', '')
+          if obj.get('type') == 'tag':
+              result = subprocess.run(['gh', 'api', f"repos/{os.environ['GITHUB_REPOSITORY']}/git/tags/{sha}"], capture_output=True, text=True)
+              if result.returncode != 0:
+                  sys.exit(1)
+              sha = (json.loads(result.stdout).get('object') or {}).get('sha', '')
+          print(sha)
+          PY
+          )"
+            test "$RESOLVED" = "$MERGE_COMMIT_SHA" || { echo '::error::Existing tag does not point to the merged metadata commit'; exit 1; }
+          fi
+
+      - name: Create draft GitHub Release at merged commit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          MERGE_COMMIT_SHA: ${{ steps.metadata_pr.outputs.merge_commit_sha }}
+          VERSION_NAME: ${{ steps.verified.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          NOTES="changelogs/$VERSION_NAME/en-US.md"
+          test -f "$NOTES" || { echo "::error::Missing release notes $NOTES"; exit 1; }
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          version = os.environ['VERSION_NAME']
+          payload = {
+              'tag_name': os.environ['TAG'],
+              'target_commitish': os.environ['MERGE_COMMIT_SHA'],
+              'name': f'MELORA {version}',
+              'body': Path(f'changelogs/{version}/en-US.md').read_text(encoding='utf-8'),
+              'draft': True,
+              'prerelease': False,
+          }
+          Path('release-payload.json').write_text(json.dumps(payload), encoding='utf-8')
+          PY
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/releases" --input release-payload.json > release-create.json
+          mapfile -t ASSETS < <(python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          manifest = json.loads(Path('distribution/updates.json').read_text(encoding='utf-8'))
+          target = next(r for r in manifest['releases'] if r['tag'] == os.environ['TAG'])
+          for artifact in target['artifacts']:
+              print(f"release-candidate/{artifact['fileName']}")
+          PY
+          )
+          test "${#ASSETS[@]}" -gt 0 || { echo '::error::No release assets in merged manifest'; exit 1; }
+          gh release upload "$TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY"
+
+      - name: Verify draft release assets
+        id: draft_verify
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json
+          TAG="$TAG" python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          release = json.loads(Path('release.json').read_text(encoding='utf-8'))
+          if not release.get('draft'):
+              fail('Release is not in draft state before asset verification')
+          manifest = json.loads(Path('distribution/updates.json').read_text(encoding='utf-8'))
+          targets = [r for r in manifest.get('releases', []) if r.get('tag') == os.environ['TAG']]
+          if len(targets) != 1:
+              fail('Merged manifest target release missing')
+          expected = {a['fileName']: a for a in targets[0].get('artifacts', [])}
+          actual = {a.get('name'): a for a in release.get('assets', [])}
+          if set(actual) != set(expected):
+              fail('Draft release asset set does not match merged manifest')
+          for name, artifact in expected.items():
+              asset = actual[name]
+              if asset.get('size') != artifact.get('sizeBytes'):
+                  fail(f'Uploaded asset size mismatch for {name}')
+              if asset.get('browser_download_url') != artifact.get('url'):
+                  fail(f'Uploaded asset URL mismatch for {name}')
+              digest = asset.get('digest') or ''
+              if digest:
+                  if not digest.startswith('sha256:') or digest.split(':', 1)[1] != artifact.get('sha256'):
+                      fail(f'Uploaded asset digest mismatch for {name}')
+          PY
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+
+      - name: Verify published release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release-final.json
+          TAG="$TAG" python3 - <<'PY'
+          import json, os, sys
+          from pathlib import Path
+
+          def fail(message):
+              print(f'::error::{message}')
+              sys.exit(1)
+
+          release = json.loads(Path('release-final.json').read_text(encoding='utf-8'))
+          if release.get('draft'):
+              fail('Release is still a draft after publication step')
+          manifest = json.loads(Path('distribution/updates.json').read_text(encoding='utf-8'))
+          targets = [r for r in manifest.get('releases', []) if r.get('tag') == os.environ['TAG']]
+          if len(targets) != 1:
+              fail('Merged manifest target release missing')
+          expected = {a['fileName']: a for a in targets[0].get('artifacts', [])}
+          actual = {a.get('name'): a for a in release.get('assets', [])}
+          if set(actual) != set(expected):
+              fail('Published release asset set does not match merged manifest')
+          for name, artifact in expected.items():
+              asset = actual[name]
+              if asset.get('size') != artifact.get('sizeBytes'):
+                  fail(f'Published asset size mismatch for {name}')
+              if asset.get('browser_download_url') != artifact.get('url'):
+                  fail(f'Published asset URL mismatch for {name}')
+              digest = asset.get('digest') or ''
+              if digest:
+                  if not digest.startswith('sha256:') or digest.split(':', 1)[1] != artifact.get('sha256'):
+                      fail(f'Published asset digest mismatch for {name}')
+          PY
