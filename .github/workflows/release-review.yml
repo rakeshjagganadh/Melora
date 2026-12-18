@@ -287,7 +287,7 @@ jobs:
             test -n "$cert" || { echo "::error::No signer certificate for $name"; exit 1; }
             echo "$cert" >> signer-certificates.txt
             BADGE="$("$BT/aapt" dump badging "$apk" | head -1)"
-            PKG="$(printf '%s' "$BADGE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")"
+            PKG="$(printf '%s' "$BADGE" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
             VNAME="$(printf '%s' "$BADGE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
             VCODE="$(printf '%s' "$BADGE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
             test "$PKG" = 'org.melora.music' || { echo "::error::Unexpected package ID in $name"; exit 1; }

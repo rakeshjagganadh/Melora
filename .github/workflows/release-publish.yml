@@ -328,7 +328,7 @@ jobs:
             test -n "$cert" || { echo "::error::No signer certificate for $name"; exit 1; }
             echo "$cert" >> signer-certificates.txt
             BADGE="$("$BT/aapt" dump badging "$apk" | head -1)"
-            PKG="$(printf '%s' "$BADGE" | sed -n "s/.*name='\([^']*\)'.*/\1/p")"
+            PKG="$(printf '%s' "$BADGE" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")"
             VNAME="$(printf '%s' "$BADGE" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")"
             VCODE="$(printf '%s' "$BADGE" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")"
             test "$PKG" = 'org.melora.music' || { echo "::error::Unexpected package ID in $name"; exit 1; }
@@ -339,7 +339,7 @@ jobs:
             fi
           done
           test "$found" = "1" || { echo '::error::No candidate APKs found'; exit 1; }
-          "$BT/aapt" list release-candidate/Melora-full-universal-release.apk | grep -q 'assets/sentry-debug-meta.properties' || { echo '::error::Full distribution marker missing'; exit 1; }
+          "$BT/aapt" list release-candidate/Melora-full-universal-release.apk | grep -q 'assets/melora-full-build.txt' || { echo '::error::Full distribution marker missing'; exit 1; }
 
       - name: Validate merged manifest and APK bytes
         env:
