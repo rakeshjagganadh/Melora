@@ -239,6 +239,31 @@ sentry {
     telemetry.set(false)
 }
 
+if (isFullBuild) {
+    // Authoritative Full-build identity marker, packaged as a release asset. The Sentry
+    // debug-meta asset is only a plugin side effect (and the FOSS clean task below
+    // actively removes it), so it must not be the Full/FOSS discriminator. Registered
+    // only here: FOSS builds (isFullBuild=false) never generate it, and vivoAndroidApp
+    // has its own build file, so neither receives the marker.
+    val fullBuildMarkerDir = layout.buildDirectory.dir("generated/assets/meloraFullBuildMarker")
+    val generateFullBuildMarker =
+        tasks.register("generateFullBuildMarker") {
+            val outputDir = fullBuildMarkerDir
+            outputs.dir(outputDir)
+            doLast {
+                val dir = outputDir.get().asFile
+                dir.mkdirs()
+                File(dir, "melora-full-build.txt").writeText("melora-full-build\n")
+            }
+        }
+    android.sourceSets.getByName("release").assets.srcDir(fullBuildMarkerDir.get().asFile)
+    tasks.configureEach {
+        if (name == "mergeReleaseAssets" || name.contains("lintVital", ignoreCase = true)) {
+            dependsOn(generateFullBuildMarker)
+        }
+    }
+}
+
 if (!isFullBuild) {
     // FOSS self-updates are blocked by policy, so FOSS builds must not even declare the
     // install permission. A build-type manifest overlay removes it from the merge.

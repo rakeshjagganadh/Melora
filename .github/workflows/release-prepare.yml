@@ -89,7 +89,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.MELORA_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.MELORA_KEY_PASSWORD }}
         run: |
-          echo 'isFullBuild=true' >> gradle.properties
+          printf '\nisFullBuild=true\n' >> gradle.properties
           ./build_and_sign_apk.sh --release --full
 
       - name: Stage and verify every APK signer and identity
@@ -137,7 +137,7 @@ jobs:
               "$BT/aapt" dump badging "$apk" | grep -Fq "'$abi'" || { echo "::error::ABI $abi not declared by $name"; exit 1; }
             fi
           done
-          "$BT/aapt" list release-candidate/Melora-full-universal-release.apk | grep -q 'assets/sentry-debug-meta.properties' || { echo '::error::Full distribution marker missing'; exit 1; }
+          "$BT/aapt" list release-candidate/Melora-full-universal-release.apk | grep -q 'assets/melora-full-build.txt' || { echo '::error::Full distribution marker missing'; exit 1; }
           printf 'Verified package/version/ABI/Full marker and signer for every APK.\n'
 
       - name: Generate candidate manifest, report and identity

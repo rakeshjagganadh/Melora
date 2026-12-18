@@ -15,6 +15,7 @@ import hashlib
 import json
 import re
 import sys
+import zipfile
 from pathlib import Path
 
 PACKAGE = "org.melora.music"
@@ -27,6 +28,7 @@ ABI_ORDER = {"universal": 0, "arm64-v8a": 1, "armeabi-v7a": 2, "x86_64": 3}
 SHA256 = re.compile(r"^[0-9a-f]{64}$")
 APK_NAME = re.compile(r"^Melora-full-(universal|arm64-v8a|armeabi-v7a|x86_64)-release\.apk$")
 VERSION_NAME = re.compile(r"^\d+(?:\.\d+){1,3}$")
+FULL_BUILD_MARKER = "assets/melora-full-build.txt"
 
 
 def is_int(value) -> bool:
@@ -337,6 +339,15 @@ def check_manifest(
                     continue
                 add(errors, path.stat().st_size == artifact.get("sizeBytes"), f"size mismatch for {file_name}")
                 add(errors, sha256_of(path) == artifact.get("sha256"), f"checksum mismatch for {file_name}")
+                try:
+                    with zipfile.ZipFile(path) as apk_zip:
+                        add(
+                            errors,
+                            FULL_BUILD_MARKER in apk_zip.namelist(),
+                            f"Full build marker missing in {file_name}",
+                        )
+                except zipfile.BadZipFile:
+                    add(errors, False, f"APK is not a valid zip archive: {file_name}")
 
     return errors
 
