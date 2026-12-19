@@ -436,7 +436,8 @@ jobs:
           TAG: ${{ inputs.tag }}
         run: |
           set -euo pipefail
-          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json
+          RELEASE_ID="$(python3 -c 'import json; print(json.load(open("release-create.json"))["id"])')"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/${RELEASE_ID}" > release.json
           TAG="$TAG" python3 - <<'PY'
           import json, os, sys
           from pathlib import Path
