@@ -461,7 +461,13 @@ jobs:
               asset = actual[name]
               if asset.get('size') != artifact.get('sizeBytes'):
                   fail(f'Uploaded asset size mismatch for {name}')
-              if asset.get('browser_download_url') != artifact.get('url'):
+              # Draft asset URLs use GitHub's untagged segment until publication, so
+              # only the download-path shape is checked here. The published-release
+              # verification below still requires the exact manifest URL.
+              asset_url = asset.get('browser_download_url') or ''
+              if asset_url != artifact.get('url') and not (
+                  asset_url.endswith('/' + name) and '/releases/download/' in asset_url
+              ):
                   fail(f'Uploaded asset URL mismatch for {name}')
               digest = asset.get('digest') or ''
               if digest:
