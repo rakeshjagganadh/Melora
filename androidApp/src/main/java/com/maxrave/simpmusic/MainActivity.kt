@@ -269,7 +269,12 @@ class MainActivity : AppCompatActivity() {
                     }
 
                     is ToastType.PlayerError -> {
-                        runBlocking { ComposeResUtils.getResString(ComposeResUtils.StringType.TIME_OUT_ERROR, type.error) }
+                        runBlocking {
+                            ComposeResUtils.getResString(
+                                ComposeResUtils.playerErrorStringType(type.error, type.detail),
+                                type.error,
+                            )
+                        }
                     }
 
                     is ToastType.SponsorBlockSkip -> {

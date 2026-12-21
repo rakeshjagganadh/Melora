@@ -246,7 +246,12 @@ fun runDesktopApp(args: Array<String> = emptyArray()) {
                 }
 
                 is ToastType.PlayerError -> {
-                    runBlocking { getString(Res.string.time_out_check_internet_connection_or_change_piped_instance_in_settings, type.error) }
+                    runBlocking {
+                        ComposeResUtils.getResString(
+                            ComposeResUtils.playerErrorStringType(type.error, type.detail),
+                            type.error,
+                        )
+                    }
                 }
 
                 is ToastType.SponsorBlockSkip -> {

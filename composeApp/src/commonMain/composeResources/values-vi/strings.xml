@@ -193,6 +193,9 @@
     <string name="skip_silent">Bỏ qua im lặng</string>
     <string name="skip_no_music_part">Bỏ qua phần không có nhạc</string>
     <string name="time_out_check_internet_connection_or_change_piped_instance_in_settings">Quá thời gian, kiểm qua kết nối internet (%1$s)</string>
+    <string name="playback_error_unavailable">Không thể tải bài hát này. Nguồn phát hiện không khả dụng lúc này — hãy thử lại sau.</string>
+    <string name="playback_error_restricted">Bài hát này hiện không phát được. Có thể cần đăng nhập hoặc không khả dụng ở khu vực của bạn.</string>
+    <string name="playback_error_generic">Lỗi phát nhạc (%1$s)</string>
     <string name="save_last_played">Lưu phiên phát lại cuối cùng</string>
     <string name="save_last_played_track_and_queue">Lưu bài hát đang phát và danh sách chờ cuối cùng</string>
     <string name="update_available">Phiên bản mới có sẵn</string>
@@ -805,6 +808,9 @@
     <string name="wrapped_opening_title">Năm của bạn trong âm nhạc</string>
     <string name="wrapped_promo_body">Chạm để xem lại năm qua của bạn, rồi chia sẻ tấm thẻ nói lên điều đó nhất.</string>
     <string name="wrapped_promo_open">Mở Wrapped →</string>
+    <string name="receipt_promo_title">Nghe nhạc của bạn, được in ra.</string>
+    <string name="receipt_promo_body">Những bài hát nghe nhiều nhất của bạn trên một hóa đơn, sẵn sàng để lưu và chia sẻ.</string>
+    <string name="receipt_promo_open">In của bạn →</string>
     <string name="gratitude_title">Được xây dựng từ sự tò mò. ❤️</string>
     <string name="gratitude_body">MELORA khởi đầu là một thử nghiệm, được xây dựng trên nền tảng của SimpMusic — một dự án mã nguồn mở đã giúp hành trình này thành hiện thực. Từ một thử nghiệm, nó trở thành điều chúng tôi thực sự yêu thích khi xây dựng và sử dụng. Chúng tôi biết ơn những người sáng tạo đầu tiên và mọi người đã giúp điều này có thể xảy ra.</string>
     <string name="gratitude_footer">Cảm ơn bạn đã đồng hành trong hành trình này.</string>
