@@ -113,6 +113,7 @@ import com.maxrave.domain.data.model.home.chart.Chart
 import com.maxrave.domain.data.model.intent.GenericIntent
 import com.maxrave.domain.data.model.mood.Mood
 import com.maxrave.domain.extension.now
+import com.maxrave.domain.gratitude.GratitudeDialogPolicy
 import com.maxrave.domain.manager.DataStoreManager.Values.TRUE
 import com.maxrave.domain.mediaservice.handler.PlaylistType
 import com.maxrave.domain.mediaservice.handler.QueueData
@@ -138,6 +139,7 @@ import com.maxrave.simpmusic.ui.component.CreateActions
 import com.maxrave.simpmusic.ui.component.DropdownButton
 import com.maxrave.simpmusic.ui.component.EndOfPage
 import com.maxrave.simpmusic.ui.component.ExpandableChip
+import com.maxrave.simpmusic.ui.component.GratitudeDialog
 import com.maxrave.simpmusic.ui.component.HomeDiscoverSection
 import com.maxrave.simpmusic.ui.component.HomeItem
 import com.maxrave.simpmusic.ui.component.HomeItemContentPlaylist
@@ -168,6 +170,7 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.LoginDestination
+import com.maxrave.simpmusic.ui.screen.home.wrapped.WrappedPromoDialog
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
 import com.maxrave.simpmusic.ui.theme.typo
@@ -221,6 +224,7 @@ import simpmusic.composeapp.generated.resources.let_s_pick_a_playlist_for_you
 import simpmusic.composeapp.generated.resources.let_s_start_with_a_radio
 import simpmusic.composeapp.generated.resources.log_in_to_YouTube
 import simpmusic.composeapp.generated.resources.log_in_warning
+import simpmusic.composeapp.generated.resources.melora_app_icon
 import simpmusic.composeapp.generated.resources.mood
 import simpmusic.composeapp.generated.resources.notification
 import simpmusic.composeapp.generated.resources.party
@@ -388,6 +392,18 @@ fun HomeScreen(
     var promoClearFor by remember {
         mutableStateOf<PromoBannerData?>(null)
     }
+    // The gratitude dialog: due once every 25 launches (GratitudeDialogPolicy). The launch it
+    // is due at is held here until the dialog is actually dismissed; only then is it recorded
+    // as shown, so being kept off screen behind another dialog never counts as a showing.
+    var gratitudeDueAtLaunch by remember {
+        mutableStateOf<Int?>(null)
+    }
+    var gratitudeClearFor by remember {
+        mutableStateOf<Int?>(null)
+    }
+    var gratitudeDismissedThisLaunch by rememberSaveable {
+        mutableStateOf(false)
+    }
 
     var topAppBarHeightPx by rememberSaveable {
         mutableIntStateOf(0)
@@ -546,6 +562,18 @@ fun HomeScreen(
             }
         }
     }
+    // The gratitude schedule, decided once per launch from the persisted counters. It waits
+    // for this launch to be counted and for the launch update check to finish, exactly as
+    // the banner above does, so neither dialog pre-empts the update one.
+    LaunchedEffect(Unit) {
+        if (gratitudeDismissedThisLaunch) return@LaunchedEffect
+        val launchCount = sharedViewModel.gratitudeLaunchCount.first { it > 0 }
+        sharedViewModel.isCheckingUpdate.first { !it }
+        val lastShown = sharedViewModel.gratitudeLastShownAt.first()
+        if (GratitudeDialogPolicy.shouldShow(launchCount, lastShown)) {
+            gratitudeDueAtLaunch = launchCount
+        }
+    }
     // Everything that keeps the banner off screen: any other dialog (it waits its turn behind them),
     // Now Playing, and Home not being in front. On Desktop that only asks for a showing window: one
     // opened from a terminal or an IDE may start without focus, and the click that focuses it would
@@ -554,7 +582,29 @@ fun HomeScreen(
         homeLifecycle.isAtLeast(
             if (getPlatform() == Platform.Desktop) Lifecycle.State.STARTED else Lifecycle.State.RESUMED,
         )
-    val promoBlocked = otherDialogOpen || nowPlayingOpen || !homeInFront
+    // Everything that keeps the gratitude dialog off screen: the same gates as the banner,
+    // with the banner itself added — the two never share the screen, in either order. Home
+    // not being in front also covers every other destination (a login screen, Wrapped, the
+    // player), so it never interrupts playback or a critical screen; it simply waits, and
+    // because nothing is recorded until dismissal, waiting costs it nothing.
+    val gratitudeBlocked = otherDialogOpen || nowPlayingOpen || !homeInFront || promoBanner != null
+    // It draws only after a moment with nothing keeping it off screen, the banner's own rule,
+    // so it never flashes in the gap between two dialogs.
+    LaunchedEffect(gratitudeBlocked, gratitudeDueAtLaunch) {
+        gratitudeClearFor = null
+        val due = gratitudeDueAtLaunch
+        if (!gratitudeBlocked && due != null && !gratitudeDismissedThisLaunch) {
+            delay(PROMO_CLEAR_MS)
+            gratitudeClearFor = due
+        }
+    }
+    val gratitudeShowing =
+        gratitudeClearFor != null &&
+            gratitudeDueAtLaunch != null &&
+            !gratitudeDismissedThisLaunch &&
+            !gratitudeBlocked
+
+    val promoBlocked = otherDialogOpen || nowPlayingOpen || !homeInFront || gratitudeShowing
     // It draws only once the banner has gone a moment unblocked since it was decided. The wait belongs
     // to that banner, so nothing left over from before it arrived can let it through early: it never
     // flashes in the gap between two dialogs, and the update dialog, raised a frame after its check
@@ -577,37 +627,59 @@ fun HomeScreen(
     }
     promoBanner?.takeIf { it == promoClearFor && !promoBlocked }?.let { banner ->
         LaunchedEffect(banner.id) { Logger.i("Promo", "On screen: ${banner.id}") }
-        PromoBanner(
-            banner = banner,
-            onOpen = {
-                Logger.i("Promo", "Opened ${banner.id}: ${banner.link}")
-                promoBanner = null
-                sharedViewModel.markPromoShown(banner.id)
-                val link = banner.link
-                when {
-                    // The same router as links from the web and the widgets.
-                    link.startsWith("simpmusic://") -> {
-                        runCatching { Uri.parse(link) }.getOrNull()?.let {
-                            sharedViewModel.setIntent(GenericIntent(data = it))
-                        }
+        val openPromo: () -> Unit = {
+            Logger.i("Promo", "Opened ${banner.id}: ${banner.link}")
+            promoBanner = null
+            sharedViewModel.markPromoShown(banner.id)
+            val link = banner.link
+            when {
+                // The same router as links from the web and the widgets.
+                link.startsWith("simpmusic://") -> {
+                    runCatching { Uri.parse(link) }.getOrNull()?.let {
+                        sharedViewModel.setIntent(GenericIntent(data = it))
                     }
-
-                    // openUrl rather than LocalUriHandler, which throws where no browser answers.
-                    link.startsWith("https://", ignoreCase = true) -> {
-                        runCatching { openUrl(link) }
-                    }
-                    // Anything else is a mistake in the config: ignoring it beats crashing on a tap.
                 }
-            },
-            onClose = {
-                Logger.i("Promo", "Closed ${banner.id}")
-                promoBanner = null
-                sharedViewModel.markPromoShown(banner.id)
-            },
-            // No picture, no banner: closed without counting, so a later launch tries again.
-            onFailed = {
-                Logger.w("Promo", "Picture failed to load for ${banner.id}; closed without counting it")
-                promoBanner = null
+
+                // openUrl rather than LocalUriHandler, which throws where no browser answers.
+                link.startsWith("https://", ignoreCase = true) -> {
+                    runCatching { openUrl(link) }
+                }
+                // Anything else is a mistake in the config: ignoring it beats crashing on a tap.
+            }
+        }
+        val closePromo: () -> Unit = {
+            Logger.i("Promo", "Closed ${banner.id}")
+            promoBanner = null
+            sharedViewModel.markPromoShown(banner.id)
+        }
+        if (banner.id == "wrapped") {
+            // The upstream wrapped promo image carries SimpMusic branding baked into the
+            // bitmap; its slot gets a local MELORA dialog with the same semantics instead.
+            WrappedPromoDialog(
+                onOpen = openPromo,
+                onClose = closePromo,
+            )
+        } else {
+            PromoBanner(
+                banner = banner,
+                onOpen = openPromo,
+                onClose = closePromo,
+                // No picture, no banner: closed without counting, so a later launch tries again.
+                onFailed = {
+                    Logger.w("Promo", "Picture failed to load for ${banner.id}; closed without counting it")
+                    promoBanner = null
+                },
+            )
+        }
+    }
+
+    val gratitudeDue = gratitudeDueAtLaunch
+    if (gratitudeShowing && gratitudeDue != null) {
+        GratitudeDialog(
+            onDismiss = {
+                gratitudeDismissedThisLaunch = true
+                gratitudeClearFor = null
+                sharedViewModel.markGratitudeShown(gratitudeDue)
             },
         )
     }
@@ -1298,27 +1370,27 @@ private fun AccountAvatar(
             contentScale = ContentScale.Crop,
             modifier = avatarModifier,
         )
+    } else if (brandMark) {
+        // The complete app icon (navy ground + gradient wave) filling the same circular
+        // control: no grey backing and no extra padding, so it reads as the launcher icon
+        // at this size. The popup avatar (brandMark=false) below keeps the person glyph.
+        Image(
+            painter = painterResource(Res.drawable.melora_app_icon),
+            contentDescription = contentDescription,
+            contentScale = ContentScale.Crop,
+            modifier = avatarModifier,
+        )
     } else {
         Box(
             modifier = avatarModifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
-            if (brandMark) {
-                // The existing transparent Sonic M used on About/Credits and the nav rail. It is
-                // larger than the person glyph because its own art carries transparent padding.
-                Image(
-                    painter = painterResource(Res.drawable.app_icon),
-                    contentDescription = contentDescription,
-                    modifier = Modifier.size(size * 0.8f),
-                )
-            } else {
-                Icon(
-                    imageVector = SimpIcons.Person,
-                    contentDescription = contentDescription,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(size * 0.6f),
-                )
-            }
+            Icon(
+                imageVector = SimpIcons.Person,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(size * 0.6f),
+            )
         }
     }
 }

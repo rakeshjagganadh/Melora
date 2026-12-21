@@ -138,6 +138,16 @@ import kotlin.time.Duration.Companion.days
 // so the ask comes back after an update - same policy as OPEN_APP_TIME.
 const val FOOTGUNS_STAR_KEY = "footguns_starred"
 
+/**
+ * Process-wide one-shot guard for the gratitude launch count. A plain object (not a
+ * companion member) so instances of this ViewModel rebuilt by an activity recreation
+ * share it, while a fresh process starts uncounted.
+ */
+private object GratitudeLaunchGuard {
+    val lock = Any()
+    var countedThisProcess = false
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SharedViewModel(
     private val dataStoreManager: DataStoreManager,
@@ -288,6 +298,40 @@ class SharedViewModel(
     }
 
     val openAppTime: StateFlow<Int> = dataStoreManager.openAppTime.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 0)
+
+    // The gratitude dialog's own launch counters, separate from openAppTime and from the
+    // YouTube login warning counter in HomeViewModel: neither reset nor schedule touches it.
+    val gratitudeLaunchCount: StateFlow<Int> =
+        dataStoreManager.gratitudeLaunchCount.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 0)
+    val gratitudeLastShownAt: StateFlow<Int> =
+        dataStoreManager.gratitudeLastShownAt.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 0)
+
+    /**
+     * Counts this process as one app launch for the gratitude schedule. Called from App's
+     * first composition (foreground only, never from a widget-built instance); the
+     * process-wide guard keeps an activity recreation — rotation, theme or language
+     * change rebuilding this ViewModel — from counting the same launch twice. A new
+     * process counts again, so the schedule survives restarts and process recreation.
+     */
+    suspend fun recordGratitudeLaunch() {
+        val firstInProcess =
+            synchronized(GratitudeLaunchGuard.lock) {
+                if (GratitudeLaunchGuard.countedThisProcess) {
+                    false
+                } else {
+                    GratitudeLaunchGuard.countedThisProcess = true
+                    true
+                }
+            }
+        if (firstInProcess) {
+            dataStoreManager.incrementGratitudeLaunchCount()
+        }
+    }
+
+    /** Records the launch at which the gratitude dialog was dismissed as shown. */
+    fun markGratitudeShown(launchCount: Int) {
+        viewModelScope.launch { dataStoreManager.setGratitudeLastShownAt(launchCount) }
+    }
     private val _shareSavedLyrics: MutableStateFlow<Boolean> = MutableStateFlow(true)
     val shareSavedLyrics: StateFlow<Boolean> get() = _shareSavedLyrics
 
