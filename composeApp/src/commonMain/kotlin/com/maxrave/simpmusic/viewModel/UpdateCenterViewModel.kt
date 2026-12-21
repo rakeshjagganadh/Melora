@@ -6,10 +6,13 @@ import com.maxrave.common.AppIdentity
 import com.maxrave.common.Config
 import com.maxrave.data.update.platformUpdateInstaller
 import com.maxrave.domain.data.model.update.CompatibleUpdate
+import com.maxrave.domain.data.model.update.UpdateVariant
 import com.maxrave.domain.manager.DataStoreManager
 import com.maxrave.domain.repository.UpdateRepository
 import com.maxrave.domain.update.UpdateInstallPolicy
+import com.maxrave.domain.update.ManifestFetchOutcome
 import com.maxrave.domain.update.UpdateCenterReducer
+import com.maxrave.domain.update.UpdateEligibility
 import com.maxrave.domain.update.UpdateCenterState
 import com.maxrave.domain.update.UpdateCenterStatus
 import com.maxrave.domain.update.UpdateFailures
@@ -32,8 +35,13 @@ class UpdateCenterViewModel(
 ) : ViewModel() {
     private val installer = platformUpdateInstaller()
 
+    /** The variant this binary was compiled as. Selection trusts this, never a persisted marker. */
+    private val compiledVariant =
+        if (BuildKonfig.isFullBuild) UpdateVariant.FULL else UpdateVariant.FOSS
+
     /** Authoritative: compiled variant and package identity, never a restored preference. */
-    private val isEligible = BuildKonfig.isFullBuild && appIdentity.applicationId == Config.MELORA_APPLICATION_ID
+    private val isEligible =
+        UpdateEligibility.isEligible(compiledVariant, appIdentity.applicationId, Config.MELORA_APPLICATION_ID)
 
     private val _state =
         MutableStateFlow(
@@ -59,36 +67,32 @@ class UpdateCenterViewModel(
         if (_state.value.status in setOf(UpdateCenterStatus.CHECKING, UpdateCenterStatus.DOWNLOADING, UpdateCenterStatus.VERIFYING)) return
         viewModelScope.launch {
             _state.update { UpdateCenterReducer.checkStarted(it) }
-            when (val manifest = updateRepository.getUpdateManifest().first()) {
-                is Resource.Error ->
+            when (val outcome = updateRepository.getUpdateManifest().first()) {
+                is ManifestFetchOutcome.Failure ->
                     _state.update {
-                        UpdateCenterReducer.failed(it, manifest.message ?: "manifest unavailable", UpdateFailureKind.MANIFEST)
+                        UpdateCenterReducer.failed(it, outcome.kind.name, outcome.kind)
                     }
 
-                is Resource.Success -> {
+                is ManifestFetchOutcome.Success -> {
                     val trust = updateRepository.getTrustedSigningFingerprints(VersionManager.getVersionName()).first()
                     trustedFingerprints = (trust as? Resource.Success)?.data.orEmpty()
                     val current = _state.value.currentVersionCode
-                    val data = checkNotNull(manifest.data)
+                    val data = outcome.manifest
                     val selected =
                         updateRepository.selectCompatibleUpdate(
                             manifest = data,
                             currentVersionCode = current,
+                            currentVersionName = _state.value.currentVersion,
+                            variant = compiledVariant,
                             supportedAbis = installer.supportedAbis(),
                         )
                     if (selected == null) {
                         val newer = data.releases.any { it.versionCode > current }
-                        val marker = dataStoreManager.updateVariant.first()
-                        // Authorization already came from the compiled variant above. This
-                        // marker is only a conservative secondary signal: it can withhold an
-                        // offer, but it can never grant one.
-                        val blocked = newer && marker != "full"
+                        // Eligibility already came from the compiled variant above; this only
+                        // distinguishes "newer exists but this distribution may not self-update".
+                        val blocked = newer && compiledVariant != UpdateVariant.FULL
                         _state.update {
-                            if (blocked) {
-                                UpdateCenterReducer.checked(it, null, null, null, blocked = true, error = null)
-                            } else {
-                                UpdateCenterReducer.checked(it, null, null, null, blocked = false, error = null)
-                            }
+                            UpdateCenterReducer.checked(it, null, null, null, blocked = blocked, error = null)
                         }
                         return@launch
                     }
@@ -129,6 +133,7 @@ class UpdateCenterViewModel(
                         update = CompatibleUpdate(release, artifact),
                         currentVersionCode = snapshot.currentVersionCode,
                         expectedVersion = VersionManager.getVersionName(),
+                        compiledVariant = compiledVariant,
                         onProgress = { progress -> _state.update { UpdateCenterReducer.progress(it, progress) } },
                         onVerifying = { _state.update { UpdateCenterReducer.verifying(it) } },
                     )
@@ -170,7 +175,7 @@ class UpdateCenterViewModel(
             return
         }
         viewModelScope.launch {
-            val result = installer.install(verified, if (isEligible) "full" else "foss", trustedFingerprints)
+            val result = installer.install(verified, compiledVariant.value, trustedFingerprints)
             if (result.isFailure) {
                 _state.update {
                     UpdateCenterReducer.failed(

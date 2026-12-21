@@ -301,9 +301,9 @@ class SharedViewModel(
                     VersionManager.getVersionName(),
                 )
             }
-            // Persist the distribution once. An install from before the updater gets the marker
-            // on its first launch of this build; a later variant switch can never overwrite it.
-            dataStoreManager.setUpdateVariantIfUnset(
+            // Persist the compiled distribution authoritatively: a stale marker from an earlier
+            // install of a different variant is corrected here, never trusted over this build.
+            dataStoreManager.syncUpdateVariant(
                 if (BuildKonfig.isFullBuild) "full" else "foss",
             )
             dataStoreManager.openApp()
