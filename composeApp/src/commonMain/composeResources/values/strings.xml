@@ -842,6 +842,13 @@
     <string name="wrapped_share">Share</string>
     <string name="wrapped_save">Save</string>
     <string name="wrapped_opening_title">Your year in music</string>
+    <string name="wrapped_promo_eyebrow" translatable="false">melora wrapped</string>
+    <string name="wrapped_promo_body">Tap through your year, then share the card that says it best.</string>
+    <string name="wrapped_promo_open">Open Wrapped →</string>
+    <string name="gratitude_title">Built with curiosity. ❤️</string>
+    <string name="gratitude_body">MELORA started as an experiment, built on the foundation of SimpMusic — an open-source project that made this journey possible. What began as an experiment became something we genuinely enjoy building and using. We’re grateful to the original creators and everyone who made this possible.</string>
+    <string name="gratitude_footer">Thank you for being part of the journey.</string>
+    <string name="gratitude_signature" translatable="false">Made with curiosity · MELORA</string>
     <string name="wrapped_opening_lead">You opened Melora on</string>
     <string name="wrapped_opening_days">%1$s of %2$s days</string>
     <string name="wrapped_opening_tracks">%1$s tracks went past.</string>

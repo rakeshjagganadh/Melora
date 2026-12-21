@@ -803,6 +803,11 @@
     <string name="wrapped_share">Chia sẻ</string>
     <string name="wrapped_save">Lưu</string>
     <string name="wrapped_opening_title">Năm của bạn trong âm nhạc</string>
+    <string name="wrapped_promo_body">Chạm để xem lại năm qua của bạn, rồi chia sẻ tấm thẻ nói lên điều đó nhất.</string>
+    <string name="wrapped_promo_open">Mở Wrapped →</string>
+    <string name="gratitude_title">Được xây dựng từ sự tò mò. ❤️</string>
+    <string name="gratitude_body">MELORA khởi đầu là một thử nghiệm, được xây dựng trên nền tảng của SimpMusic — một dự án mã nguồn mở đã giúp hành trình này thành hiện thực. Từ một thử nghiệm, nó trở thành điều chúng tôi thực sự yêu thích khi xây dựng và sử dụng. Chúng tôi biết ơn những người sáng tạo đầu tiên và mọi người đã giúp điều này có thể xảy ra.</string>
+    <string name="gratitude_footer">Cảm ơn bạn đã đồng hành trong hành trình này.</string>
     <string name="wrapped_opening_lead">Bạn đã mở Melora trên</string>
     <string name="wrapped_opening_days">%1$s của %2$s ngày</string>
     <string name="wrapped_opening_tracks">%1$s bài hát đã đi qua.</string>

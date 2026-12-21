@@ -168,6 +168,11 @@ fun App(
     val themeColorSource by viewModel.getThemeColorSource().collectAsStateWithLifecycle(DataStoreManager.THEME_COLOR_DEFAULT)
     val customThemeColorHex by viewModel.getCustomThemeColor().collectAsStateWithLifecycle(DataStoreManager.DEFAULT_THEME_COLOR_HEX)
     val isOfficialBuild by viewModel.isOfficialBuild.collectAsStateWithLifecycle()
+
+    // Counts this process as one launch for the gratitude dialog's 25-launch schedule.
+    // Recorded here, in the foreground composition, and guarded process-wide in the
+    // ViewModel, so a widget-built instance never counts and a rotation never double-counts.
+    LaunchedEffect(Unit) { viewModel.recordGratitudeLaunch() }
     // MiniPlayer visibility: derived, never stored.
     //
     // This used to be a rememberSaveable Boolean written by a LaunchedEffect. Two things went
