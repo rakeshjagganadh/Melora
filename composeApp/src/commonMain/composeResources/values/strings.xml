@@ -198,6 +198,9 @@
     <string name="skip_silent">Skip Silent</string>
     <string name="skip_no_music_part">Skip no music part</string>
     <string name="time_out_check_internet_connection_or_change_piped_instance_in_settings">Time out, check internet connection (%1$s)</string>
+    <string name="playback_error_unavailable">Couldn’t load this track. The stream source is unavailable right now — try again later.</string>
+    <string name="playback_error_restricted">This track can’t be played right now. It may need a sign-in or be unavailable in your region.</string>
+    <string name="playback_error_generic">Playback error (%1$s)</string>
     <string name="save_last_played">Save Last Played</string>
     <string name="save_last_played_track_and_queue">Save last played track and queue</string>
     <string name="update_available">New update available</string>
@@ -845,6 +848,10 @@
     <string name="wrapped_promo_eyebrow" translatable="false">melora wrapped</string>
     <string name="wrapped_promo_body">Tap through your year, then share the card that says it best.</string>
     <string name="wrapped_promo_open">Open Wrapped →</string>
+    <string name="receipt_promo_eyebrow" translatable="false">melora receipt</string>
+    <string name="receipt_promo_title">Your listening, printed.</string>
+    <string name="receipt_promo_body">Your top songs on a receipt, ready to save and share.</string>
+    <string name="receipt_promo_open">Print yours →</string>
     <string name="gratitude_title">Built with curiosity. ❤️</string>
     <string name="gratitude_body">MELORA started as an experiment, built on the foundation of SimpMusic — an open-source project that made this journey possible. What began as an experiment became something we genuinely enjoy building and using. We’re grateful to the original creators and everyone who made this possible.</string>
     <string name="gratitude_footer">Thank you for being part of the journey.</string>
