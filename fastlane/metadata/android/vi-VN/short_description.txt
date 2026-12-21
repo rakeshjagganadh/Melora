@@ -1,1 +1,1 @@
-Ứng dụng nghe nhạc đơn giản sử dụng dữ liệu từ YouTube Music
+Ứng dụng nghe nhạc độc lập, ngoại tuyến, lời đồng bộ, tự cập nhật

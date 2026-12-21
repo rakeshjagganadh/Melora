@@ -1,1 +1,1 @@
-A simple music app using YouTube Music for backend
+Independent music player with offline playback, synced lyrics and in-app updates
