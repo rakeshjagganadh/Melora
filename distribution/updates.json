@@ -3,8 +3,12 @@
   "packageId": "org.melora.music",
   "packageName": "org.melora.music",
   "channel": "stable",
-  "suggestedVersionCode": 67,
+  "suggestedVersionCode": 68,
   "packages": [
+    {
+      "versionName": "2.5.6",
+      "versionCode": 68
+    },
     {
       "versionName": "2.5.5",
       "versionCode": 67
@@ -19,6 +23,50 @@
     }
   ],
   "releases": [
+    {
+      "versionName": "2.5.6",
+      "versionCode": 68,
+      "tag": "v2.5.6",
+      "publishedAt": "2026-12-23T08:04:39Z",
+      "minAppVersion": "2.5.5",
+      "releaseNotes": {
+        "en": "https://raw.githubusercontent.com/rakeshjagganadh/Melora/main/changelogs/2.5.6/en-US.md"
+      },
+      "artifacts": [
+        {
+          "variant": "full",
+          "abi": "universal",
+          "fileName": "Melora-full-universal-release.apk",
+          "url": "https://github.com/rakeshjagganadh/Melora/releases/download/v2.5.6/Melora-full-universal-release.apk",
+          "sizeBytes": 58234454,
+          "sha256": "47223b73150288916f0baa811d438eafa9af2273edf1a2a59fa2ad4efe197f3e"
+        },
+        {
+          "variant": "full",
+          "abi": "arm64-v8a",
+          "fileName": "Melora-full-arm64-v8a-release.apk",
+          "url": "https://github.com/rakeshjagganadh/Melora/releases/download/v2.5.6/Melora-full-arm64-v8a-release.apk",
+          "sizeBytes": 30251843,
+          "sha256": "c7c216e80b853d9d9a4ac28341a53b536e1afdd1ddfed6319513fed772fac9ee"
+        },
+        {
+          "variant": "full",
+          "abi": "armeabi-v7a",
+          "fileName": "Melora-full-armeabi-v7a-release.apk",
+          "url": "https://github.com/rakeshjagganadh/Melora/releases/download/v2.5.6/Melora-full-armeabi-v7a-release.apk",
+          "sizeBytes": 30210966,
+          "sha256": "316aee9176916dc4bd5453217a20190f888dd8f96215509c28e729fc04d533ba"
+        },
+        {
+          "variant": "full",
+          "abi": "x86_64",
+          "fileName": "Melora-full-x86_64-release.apk",
+          "url": "https://github.com/rakeshjagganadh/Melora/releases/download/v2.5.6/Melora-full-x86_64-release.apk",
+          "sizeBytes": 31726349,
+          "sha256": "2bd8fe46efe1f4f26dc14c542d987985407c7c3c10be88a0c419db22fb4f2724"
+        }
+      ]
+    },
     {
       "versionName": "2.5.5",
       "versionCode": 67,
